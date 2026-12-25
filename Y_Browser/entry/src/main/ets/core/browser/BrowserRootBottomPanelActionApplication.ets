@@ -28,10 +28,6 @@ import { BrowserForegroundTabCreationCoordinator } from './BrowserForegroundTabC
 import { BrowserMediaResourceSessionCoordinator } from './BrowserMediaResourceSessionCoordinator';
 import { BrowserPageFindCoordinator } from './BrowserPageFindCoordinator';
 import {
-  BrowserPhonePagePushCoordinator,
-  BrowserPhonePagePushHost
-} from './BrowserPhonePagePushCoordinator';
-import {
   BrowserRootBottomPanelActionApplication,
   BrowserRootBottomPanelActionDispatch,
   BrowserRootBottomPanelSemanticProjection,
@@ -109,8 +105,8 @@ export interface BrowserRootBottomPanelFixedActionFacts {
 }
 
 export interface BrowserRootBottomPanelFixedActionShell extends
-  BrowserPhonePagePushHost,
   BrowserUserReturnHomeFlowHost {
+  showToast: (message: string) => void;
   readFacts: () => BrowserRootBottomPanelFixedActionFacts;
   resolveBookmarkTarget: () => BrowserBookmarkActionTarget;
   resolveCurrentPageActionUrl: () => string;
@@ -130,7 +126,6 @@ interface BrowserRootBottomPanelFixedActionDependencies {
   offlinePageSaveCoordinator: OfflinePageSaveCoordinator;
   pageFindCoordinator: BrowserPageFindCoordinator;
   pageShareCoordinator: BrowserPageShareCoordinator;
-  phonePagePushCoordinator: BrowserPhonePagePushCoordinator;
   readerModeCoordinator: ArticleReadingSessionOperations;
   novelReaderSession: NovelReaderSessionOperations;
   runtimeLifecyclePort: BrowserRuntimeLifecyclePort;
@@ -449,9 +444,6 @@ export class BrowserRootBottomPanelFixedActionApplication implements BrowserRoot
       case 'share':
       case 'copyLink':
         this.openPageShareDialog();
-        return undefined;
-      case 'sendToDesktop':
-        void this.dependencies.phonePagePushCoordinator.sendCurrentPageFromHost(this.shell);
         return undefined;
       case 'print':
         void this.printCurrentPage();

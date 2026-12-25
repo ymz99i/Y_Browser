@@ -79,9 +79,6 @@ export class SettingsCenterViewModel {
       privacyMode
     );
     const accountRows: SettingsCenterRowState[] = [];
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      accountRows.push(this.buildRow('aira_pro', '捐赠Pro'));
-    }
     accountRows.push(this.buildRow(
       'sync',
       '数据同步',
@@ -96,7 +93,7 @@ export class SettingsCenterViewModel {
     ));
     return {
       appProxyNotice: this.buildAppProxyNotice(appProxyEnabled),
-      showAccountCard: AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial(),
+      showAccountCard: false,
       showScanLoginAction: AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial(),
       groups: [
         {

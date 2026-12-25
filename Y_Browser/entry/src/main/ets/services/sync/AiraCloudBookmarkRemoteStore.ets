@@ -1,7 +1,6 @@
 import { AiraSystemHttpRequest } from '../network/AiraSystemHttpRequest';
 import { http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AIRA_HOSTED_API_BASE_URL } from '../../common/config/AiraDistributionCapabilityOwner';
 import {
   AIRA_CLOUD_BOOKMARK_SYNC_PROTOCOL_ID,
   AiraSyncRemoteHead,
@@ -12,10 +11,6 @@ import {
   AiraSyncWriteStateResult
 } from '../../common/models/AiraSyncModels';
 import {
-  HuaweiAccountAccessTokenProvider,
-  HuaweiAccountSyncAuthService
-} from './HuaweiAccountSyncAuthService';
-import {
   AiraBookmarkRemoteSnapshotCodec,
   AiraCloudBookmarkApiResponseBody,
   AiraCloudBookmarkApiResponseEnvelope,
@@ -25,15 +20,12 @@ import { AiraBookmarkRemoteSnapshotExecutor } from './AiraBookmarkRemoteSnapshot
 
 export { AiraCloudBookmarkApiResponseBody } from './AiraBookmarkRemoteSnapshotCodec';
 
-export const AIRA_CLOUD_BOOKMARK_SYNC_API_ENDPOINT: string = AIRA_HOSTED_API_BASE_URL + '/sync/v4/bookmarks';
 export const AIRA_CLOUD_BOOKMARK_SYNC_PROTOCOL: string = AIRA_CLOUD_BOOKMARK_SYNC_PROTOCOL_ID;
 
 const AIRA_CLOUD_BOOKMARK_API_TIMEOUT_MS: number = 45000;
 export const AIRA_CLOUD_BOOKMARK_API_LARGE_PAYLOAD_TIMEOUT_MS: number = 600000;
 const AIRA_CLOUD_BOOKMARK_API_LOG_DOMAIN: number = 0x0000;
 const AIRA_CLOUD_BOOKMARK_API_LOG_TAG: string = 'AiraCloudBookmark';
-const sharedHuaweiAccountAccessTokenProvider: HuaweiAccountAccessTokenProvider =
-  new HuaweiAccountSyncAuthService();
 
 export interface AiraCloudBookmarkApiReadRequest {
   uid: string;
@@ -115,24 +107,6 @@ export class AiraCloudBookmarkRemoteError extends Error {
   }
 }
 
-export class RuntimeAiraCloudBookmarkApiAuthProvider implements AiraCloudBookmarkApiAuthProvider {
-  private tokenProvider: HuaweiAccountAccessTokenProvider;
-
-  constructor(tokenProvider?: HuaweiAccountAccessTokenProvider) {
-    this.tokenProvider = tokenProvider ?? sharedHuaweiAccountAccessTokenProvider;
-  }
-
-  async getAuthorizationHeader(expectedUid: string, forceRefresh: boolean = false): Promise<string> {
-    // The account session provider renews an expired credential; forcing a refresh on every
-    // request hammers Huawei's token endpoint, so force only when 401 recovery needs it.
-    const tokenString = (await this.tokenProvider.getCurrentAccessTokenForUid(expectedUid, forceRefresh)).trim();
-    if (tokenString.length <= 0) {
-      throw new Error('华为账号登录凭证为空，请重新登录后再开启书签同步。');
-    }
-    return `Bearer ${tokenString}`;
-  }
-}
-
 class NetworkAiraCloudBookmarkApiHttpAdapter implements AiraCloudBookmarkApiHttpAdapter {
   async post(
     url: string,
@@ -180,12 +154,12 @@ export class AiraCloudBookmarkRemoteStore implements AiraSyncRemoteStore {
   constructor(
     endpoint: string,
     uid: string,
-    authProvider?: AiraCloudBookmarkApiAuthProvider,
+    authProvider: AiraCloudBookmarkApiAuthProvider,
     adapter?: AiraCloudBookmarkApiHttpAdapter
   ) {
     this.endpoint = endpoint.trim().replace(/\/+$/, '');
     this.uid = uid.trim();
-    this.authProvider = authProvider ?? new RuntimeAiraCloudBookmarkApiAuthProvider();
+    this.authProvider = authProvider;
     this.adapter = adapter ?? new NetworkAiraCloudBookmarkApiHttpAdapter();
   }
 
@@ -358,6 +332,3 @@ export class AiraCloudBookmarkRemoteStore implements AiraSyncRemoteStore {
   }
 }
 
-export function createAiraCloudBookmarkRemoteStore(uid: string): AiraCloudBookmarkRemoteStore {
-  return new AiraCloudBookmarkRemoteStore(AIRA_CLOUD_BOOKMARK_SYNC_API_ENDPOINT, uid);
-}

@@ -61,9 +61,6 @@ import {
   SearchEngineSelectionSnapshot
 } from '../search/SearchEngineSelectionCoordinator';
 import { ReleaseNoticePresentationCoordinator } from '../update/ReleaseNoticePresentationCoordinator';
-import { NewUserGiftCoordinator } from '../membership/NewUserGiftCoordinator';
-import { RenewalReminderCoordinator } from '../membership/RenewalReminderCoordinator';
-import { CommunityUpdateCheckCoordinator } from '../update/CommunityUpdateCheckCoordinator';
 import { HomeWallpaperCoordinator, HomeWallpaperRefreshResult } from '../wallpaper/HomeWallpaperCoordinator';
 import { HomeWallpaperInteractionColorViewModel } from '../wallpaper/HomeWallpaperInteractionColorViewModel';
 import {
@@ -267,9 +264,6 @@ interface BrowserTabHomeDependencies {
   searchSuggestionCoordinator: BrowserSearchSuggestionCoordinator;
   appReviewPromptCoordinator: AppReviewPromptCoordinator;
   resolveReleaseNoticePresentationCoordinator: () => ReleaseNoticePresentationCoordinator;
-  resolveNewUserGiftCoordinator: () => NewUserGiftCoordinator;
-  resolveCommunityUpdateCheckCoordinator: () => CommunityUpdateCheckCoordinator;
-  resolveRenewalReminderCoordinator: () => RenewalReminderCoordinator;
   resolveTabsOverviewSessionCoordinator: () => BrowserTabsOverviewSessionCoordinator;
   resolveHomePresentationSessionCoordinator: () => BrowserHomePresentationSessionCoordinator;
   resolveRootBottomPanelSessionCoordinator: () => BrowserRootBottomPanelSessionCoordinator;
@@ -436,9 +430,6 @@ export class BrowserTabHomeCoordinator {
   schedulePromptEvaluations(): void {
     this.dependencies.appReviewPromptCoordinator.scheduleEvaluation();
     this.dependencies.resolveReleaseNoticePresentationCoordinator().scheduleEvaluation();
-    this.dependencies.resolveNewUserGiftCoordinator().scheduleEvaluation();
-    this.dependencies.resolveRenewalReminderCoordinator().scheduleEvaluation();
-    this.dependencies.resolveCommunityUpdateCheckCoordinator().scheduleEvaluation();
   }
 
   buildResponsiveLayoutState(

@@ -2,7 +2,6 @@ import router from '@ohos.router';
 import { resolveAppResourceText } from '../../core/resources/AppResourceText';
 import {
   AD_BLOCK_SETTINGS_ROUTE,
-  AIRA_PRO_ROUTE,
   APP_PROXY_SETTINGS_ROUTE,
   BOOKMARK_MANAGER_ROUTE,
   CUSTOM_HOMEPAGE_SETTINGS_ROUTE,
@@ -124,9 +123,6 @@ export class AppShortcutNavigationCoordinator {
     }
     if (target === 'sync') {
       return SYNC_SETTINGS_ROUTE;
-    }
-    if (target === 'aira_pro') {
-      return AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial() ? AIRA_PRO_ROUTE : '';
     }
     if (target === 'search_settings') {
       return SEARCH_SETTINGS_ROUTE;

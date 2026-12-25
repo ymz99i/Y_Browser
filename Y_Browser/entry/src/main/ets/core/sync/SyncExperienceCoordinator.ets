@@ -2,7 +2,6 @@ import { EntitlementDecision } from '../../common/models/MembershipModels';
 import { AiraCloudBookmarkV4BootstrapTransitionDomain } from
   '../../common/models/AiraCloudBookmarkV4BootstrapModels';
 import {
-  AIRA_FEATURE_CLOUD_SYNC,
   AiraFeatureKey
 } from '../../common/constants/MembershipFeatureKeys';
 import {
@@ -36,7 +35,6 @@ import {
   SyncExperiencePersistedState,
   SyncExperienceStateStore
 } from '../../data/sync/SyncExperienceStateStore';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { AiraSyncConfigStore } from '../../services/sync/AiraSyncConfigStore';
 import {
   HistorySyncService,
@@ -191,7 +189,6 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
   private historySyncService: HistorySyncService;
   private automaticRuntime: SyncExperienceAutomaticRuntime;
   private advancedOperations: SyncExperienceAdvancedOperations;
-  private membershipFeature: MembershipFeature;
   private huaweiSpaceBookmarkUpgradeStore: HuaweiSpaceBookmarkUpgradeStore;
   private huaweiSpaceBookmarkUpgradePreparationPromise?: Promise<void>;
   private pendingGoalTarget?: AiraSyncProviderKind;
@@ -213,7 +210,6 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
     historySyncService: HistorySyncService,
     automaticRuntime: SyncExperienceAutomaticRuntime,
     advancedOperations: SyncExperienceAdvancedOperations,
-    membershipFeature: MembershipFeature,
     huaweiSpaceBookmarkUpgradeStore: HuaweiSpaceBookmarkUpgradeStore =
       new HuaweiSpaceBookmarkUpgradeStore()
   ) {
@@ -227,7 +223,6 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
     this.historySyncService = historySyncService;
     this.automaticRuntime = automaticRuntime;
     this.advancedOperations = advancedOperations;
-    this.membershipFeature = membershipFeature;
     this.huaweiSpaceBookmarkUpgradeStore = huaweiSpaceBookmarkUpgradeStore;
   }
 
@@ -250,7 +245,7 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
       personalizationConfig: values[0],
       experienceState: experienceState,
       novelBookshelfSyncEnabled: values[2].enabled,
-      airaCloudEligible: this.membershipFeature.getState().plan === 'pro',
+      airaCloudEligible: false,
       isSyncing: this.automaticRuntime.isRunning(),
       huaweiSpaceBookmarkUpgradeRequired: this.isHuaweiSpaceBookmarkUpgradeRequired(settings)
     });
@@ -330,9 +325,6 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
     this.automaticRuntime.notifyHomeShortcutsChanged();
   }
 
-  notifyMembershipStateChanged(): void {
-    this.automaticRuntime.notifyMembershipStateChanged();
-  }
 
   async reconcileHistoryAccountLifecycle(): Promise<SyncExperiencePersistedState> {
     this.automaticRuntime.cancelHistoryAutomaticSync();
@@ -870,21 +862,6 @@ export class SyncExperienceCoordinator implements AiraCloudBookmarkV4BootstrapTr
           message: $r('app.string.settings_sync_history_location'),
           remoteKind: context.activeProvider === 'self_hosted' ? 'self_hosted' : undefined
         };
-      }
-      if (context.activeProvider === 'aira_cloud') {
-        const decision = await this.membershipFeature.canUse(AIRA_FEATURE_CLOUD_SYNC, {
-          dataScope: 'profile_persistent',
-          privacyMode: 'regular',
-          loggedIn: true
-        });
-        if (!decision.allowed) {
-          return {
-            type: 'membership-required',
-            title: decision.title.length > 0 ? decision.title : $r('app.string.settings_sync_cloud_needs_pro'),
-            message: decision.message,
-            membershipDecision: decision
-          };
-        }
       }
       await this.experienceStateStore.setHistorySelected(true, accountUid);
       if (context.experienceState.suspended) {

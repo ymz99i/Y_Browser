@@ -44,8 +44,6 @@ export function bottomPanelActionTitle(actionId: BrowserBottomPanelActionId): Re
       return $r('app.string.bottom_panel_action_home');
     case 'share':
       return $r('app.string.bottom_panel_action_share');
-    case 'sendToDesktop':
-      return $r('app.string.bottom_panel_action_send_to_desktop');
     case 'print':
       return $r('app.string.bottom_panel_action_print');
     case 'copyLink':
@@ -145,8 +143,6 @@ export function bottomPanelActionSubtitle(actionId: BrowserBottomPanelActionId):
       return $r('app.string.bottom_panel_action_home_subtitle');
     case 'share':
       return $r('app.string.web_page_share_options');
-    case 'sendToDesktop':
-      return $r('app.string.bottom_panel_action_send_to_desktop_subtitle');
     case 'print':
       return $r('app.string.bottom_panel_action_print_subtitle');
     case 'copyLink':
@@ -256,8 +252,6 @@ export function bottomPanelReleasePrompt(actionId: string): Resource {
       return $r('app.string.bottom_panel_release_home');
     case 'share':
       return $r('app.string.bottom_panel_release_share');
-    case 'sendToDesktop':
-      return $r('app.string.bottom_panel_release_send_to_desktop');
     case 'print':
       return $r('app.string.bottom_panel_release_print');
     case 'copyLink':
@@ -597,8 +591,6 @@ export function bottomPanelHomeUnavailable(actionId: string): Resource {
       return $r('app.string.bottom_panel_home_no_link');
     case 'share':
       return $r('app.string.bottom_panel_home_no_share');
-    case 'sendToDesktop':
-      return $r('app.string.bottom_panel_home_no_send');
     case 'print':
       return $r('app.string.bottom_panel_home_no_print');
     case 'find':

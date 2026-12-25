@@ -11,15 +11,10 @@ import {
   AiraSyncRemoteKind
 } from '../../common/models/AiraSyncModels';
 import {
-  sharedMembershipFeature,
   sharedPreferencesRepository,
   sharedSyncExperienceCoordinator
 } from '../bootstrap/BrowserAppRuntime';
-import {
-  AiraFeatureKey
-} from '../../common/constants/MembershipFeatureKeys';
 import { resolveAppResourceText } from '../../core/resources/AppResourceText';
-import { EntitlementDecision } from '../../common/models/MembershipModels';
 import { SettingsNavigationCoordinator } from '../router/SettingsNavigationCoordinator';
 import { BrowserBoundaryRouteState } from '../../common/utils/RouteParamUtils';
 import {
@@ -113,7 +108,6 @@ struct SyncAdvancedSettingsPage {
     mergeRequiresPro: false
   };
   @State private activeRemoteKind: AiraSyncRemoteKind = 'none';
-  private activeSyncServiceKey: AiraFeatureKey = '' as AiraFeatureKey;
   private activeSyncServiceName: string = resolveAppResourceText($r('app.string.settings_sync_advanced_service'));
   private activeSyncReady: boolean = false;
   private activeSyncMissingConfigurationMessage: ResourceStr =
@@ -386,7 +380,6 @@ struct SyncAdvancedSettingsPage {
     this.providerActionState = state.providerActions;
     this.mergeActionLabel = state.mergeActionLabel;
     this.activeRemoteKind = state.activeRemoteKind;
-    this.activeSyncServiceKey = state.activeSyncServiceKey;
     this.activeSyncServiceName = state.activeSyncServiceName;
     this.activeSyncReady = state.activeSyncReady;
     this.activeSyncMissingConfigurationMessage = state.activeSyncMissingConfigurationMessage;
@@ -407,9 +400,6 @@ struct SyncAdvancedSettingsPage {
     }
     const title = this.syncAdvancedSettingsViewModel.resolveProviderCheckActionLabel(remoteKind);
     if (!this.guardProviderSyncReady(remoteKind, title)) {
-      return;
-    }
-    if (!await this.ensureProviderSyncAccess(remoteKind, title)) {
       return;
     }
     this.isBusy = true;
@@ -507,9 +497,6 @@ struct SyncAdvancedSettingsPage {
     if (!this.guardSyncBoundary(boundaryAction) || !this.guardProviderSyncReady(remoteKind, title)) {
       return;
     }
-    if (!await this.ensureProviderSyncAccess(remoteKind, title)) {
-      return;
-    }
     this.isBusy = true;
     this.beginSyncFloatingOperation(
       title,
@@ -539,7 +526,6 @@ struct SyncAdvancedSettingsPage {
         }
         this.updateSyncFloatingStep(title, $r('app.string.settings_sync_advanced_confirming'), 84);
         this.finishSyncFloatingOperation(outcome.completionTitle, outcome.completionSubtitle, 100, true);
-        this.recordProviderSyncUsageIfNeeded(remoteKind);
         this.showDialog(outcome.dialogTitle, outcome.message);
         this.refreshStatus();
       })
@@ -566,9 +552,6 @@ struct SyncAdvancedSettingsPage {
     }
     const mergeTitle = $r('app.string.settings_sync_advanced_merge');
     if (!this.guardActiveSyncReady(mergeTitle)) {
-      return;
-    }
-    if (!await this.ensureActiveSyncAccess(mergeTitle)) {
       return;
     }
     this.isBusy = true;
@@ -599,7 +582,6 @@ struct SyncAdvancedSettingsPage {
           100,
           true
         );
-        this.recordCloudSyncUsageIfNeeded();
         this.showDialog(outcome.dialogTitle, outcome.message);
         this.refreshStatus();
       })
@@ -676,10 +658,6 @@ struct SyncAdvancedSettingsPage {
           }
           return;
         }
-        if (presentation.type === 'membership-required' && presentation.membershipDecision !== undefined) {
-          this.showSyncMembershipDialog(presentation.dialogTitle, presentation.membershipDecision);
-          return;
-        }
         const failureTitle = typeof presentation.dialogTitle === 'string'
           ? presentation.dialogTitle
           : resolveAppResourceText($r('app.string.settings_sync_advanced_change_method'));
@@ -710,77 +688,6 @@ struct SyncAdvancedSettingsPage {
       $r('app.string.settings_sync_advanced_private_message')
     );
     return false;
-  }
-
-  private async ensureActiveSyncAccess(title: ResourceStr): Promise<boolean> {
-    const featureKey = this.resolveActiveSyncServiceKey();
-    return this.ensureFeatureAccess(featureKey, title);
-  }
-
-  private async ensureProviderSyncAccess(remoteKind: AiraSyncRemoteKind, title: ResourceStr): Promise<boolean> {
-    const featureKey = this.resolveProviderSyncServiceKey(remoteKind);
-    return this.ensureFeatureAccess(featureKey, title);
-  }
-
-  private async ensureFeatureAccess(featureKey: AiraFeatureKey, title: ResourceStr): Promise<boolean> {
-    if (featureKey.length <= 0) {
-      return true;
-    }
-    const decision = await sharedMembershipFeature.canUse(featureKey, {
-      dataScope: this.isSessionEphemeral ? 'session_ephemeral' : 'profile_persistent',
-      privacyMode: this.isSessionEphemeral ? 'private' : 'regular',
-      loggedIn: true
-    });
-    if (decision.allowed) {
-      return true;
-    }
-    this.showSyncMembershipDialog(title, decision);
-    return false;
-  }
-
-  private showSyncMembershipDialog(title: ResourceStr, decision: EntitlementDecision): void {
-    const primaryLabel = decision.primaryAction === 'open_pro'
-      ? $r('app.string.settings_sync_view_pro')
-      : $r('app.string.settings_sync_view_benefits');
-    showCenteredAlertDialog({
-      title: decision.title.length > 0 ? decision.title : title,
-      message: decision.message,
-      autoCancel: true,
-      primaryButton: {
-        value: $r('app.string.settings_sync_later'),
-        action: () => {}
-      },
-      secondaryButton: {
-        value: primaryLabel,
-        action: () => {
-          this.navigationCoordinator.openAiraPro(this.buildBoundaryState('sync_advanced_settings'));
-        }
-      }
-    });
-  }
-
-  private recordCloudSyncUsageIfNeeded(): void {
-    const featureKey = this.resolveActiveSyncServiceKey();
-    if (featureKey.length <= 0) {
-      return;
-    }
-    void sharedMembershipFeature.recordUsage(featureKey);
-  }
-
-  private resolveActiveSyncServiceKey(): AiraFeatureKey {
-    return this.activeSyncServiceKey;
-  }
-
-  private recordProviderSyncUsageIfNeeded(remoteKind: AiraSyncRemoteKind): void {
-    const featureKey = this.resolveProviderSyncServiceKey(remoteKind);
-    if (featureKey.length <= 0) {
-      return;
-    }
-    void sharedMembershipFeature.recordUsage(featureKey);
-  }
-
-  private resolveProviderSyncServiceKey(remoteKind: AiraSyncRemoteKind): AiraFeatureKey {
-    return this.syncAdvancedSettingsViewModel.resolveProviderSyncServiceKey(remoteKind);
   }
 
   private guardActiveSyncReady(title: ResourceStr): boolean {

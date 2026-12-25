@@ -266,7 +266,6 @@ export class BrowserLargeScreenToolbarMenuViewModel {
       actionId !== 'home' &&
       actionId !== 'siteInfo' &&
       actionId !== 'fullScreenMode' &&
-      actionId !== 'sendToDesktop' &&
       actionId !== 'screenOrientation';
   }
 

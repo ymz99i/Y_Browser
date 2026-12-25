@@ -55,7 +55,6 @@ import { GestureOnboardingPromptRepository } from '../../data/onboarding/Gesture
 import { AppReviewPromptRepository } from '../../data/review/AppReviewPromptRepository';
 import { ActivityRepository } from '../../data/activity/ActivityRepository';
 import { ReleaseNoticeRepository } from '../../data/update/ReleaseNoticeRepository';
-import { CommunityUpdateCheckRepository } from '../../data/update/CommunityUpdateCheckRepository';
 import { BookmarkFolderCountCacheRepository } from '../../data/bookmarks/BookmarkFolderCountCacheRepository';
 import { AiraLocalBookmarkOverviewCacheRepository } from '../../data/sync/AiraLocalBookmarkOverviewCacheRepository';
 import { PersonalizationSyncConfigStore } from '../../data/sync/PersonalizationSyncConfigStore';
@@ -100,10 +99,6 @@ import { HuaweiAccountMutationCoordinator } from '../../core/account/HuaweiAccou
 import { sharedCrossDeviceTabPresenceCoordinator } from '../../core/deviceTabs/CrossDeviceTabPresenceCoordinator';
 import { ActivityForegroundSessionCoordinator } from '../../core/activity/ActivityForegroundSessionCoordinator';
 import { ReleaseNoticeCoordinator } from '../../core/update/ReleaseNoticeCoordinator';
-import { CommunityReleaseFeedService } from '../../services/update/CommunityReleaseFeedService';
-import { CommunityUpdateCheckService } from '../../services/update/CommunityUpdateCheckService';
-import { CommunityUpdateCheckCoordinator } from '../../core/update/CommunityUpdateCheckCoordinator';
-import { sharedClientUpdatePolicyService } from '../../services/update/ClientUpdatePolicyService';
 import { BrowserGestureOnboardingPromptCoordinator } from '../../core/browser/BrowserGestureOnboardingPromptCoordinator';
 import { SearchEngineSettingsCoordinator } from '../../core/search/SearchEngineSettingsCoordinator';
 import { BrowserThemeModeCoordinator } from '../../core/browser/BrowserThemeModeCoordinator';
@@ -169,13 +164,9 @@ import {
 } from '../../data/repositories/BrowserRepositories';
 import { RecentlyClosedTabSnapshotStore } from '../../data/repositories/RecentlyClosedTabSnapshotStore';
 import { RdbOfflinePageRepository } from '../../data/offline/OfflinePageRepository';
-import { MembershipRepository } from '../../data/membership/MembershipRepository';
-import { NewUserGiftRepository } from '../../data/membership/NewUserGiftRepository';
 import { BottomToolbarGuideRepository } from '../../data/onboarding/BottomToolbarGuideRepository';
 import { CrossDeviceLinkGuideRepository } from '../../data/onboarding/CrossDeviceLinkGuideRepository';
 import { TabsOverviewSegmentGuideRepository } from '../../data/onboarding/TabsOverviewSegmentGuideRepository';
-import { AiraLapsedProView, AiraMembershipState } from '../../common/models/MembershipModels';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { HistoryFeature } from '../../features/history/HistoryFeature';
 import { sharedDesktopCardSearchEngineService } from
   '../../features/desktopcard/DesktopCardSearchEngineService';
@@ -360,13 +351,6 @@ export const sharedActivityForegroundSessionCoordinator: ActivityForegroundSessi
 export const sharedReleaseNoticeRepository: ReleaseNoticeRepository = new ReleaseNoticeRepository();
 export const sharedReleaseNoticeCoordinator: ReleaseNoticeCoordinator =
   new ReleaseNoticeCoordinator(sharedReleaseNoticeRepository);
-export const sharedCommunityUpdateCheckRepository: CommunityUpdateCheckRepository =
-  new CommunityUpdateCheckRepository();
-export const sharedCommunityReleaseFeedService: CommunityReleaseFeedService =
-  new CommunityReleaseFeedService();
-export const sharedCommunityUpdateCheckService: CommunityUpdateCheckService =
-  new CommunityUpdateCheckService(sharedCommunityUpdateCheckRepository, sharedCommunityReleaseFeedService);
-export { sharedClientUpdatePolicyService };
 export const sharedSitePolicyService: SitePolicyService =
   new SitePolicyService(sharedPreferencesRepository);
 export const sharedArkWebAppProxyService: ArkWebAppProxyService = new ArkWebAppProxyService();
@@ -471,7 +455,6 @@ sharedCrossDeviceTabPresenceCoordinator.configureSyncConfigStore(sharedAiraSyncC
 const sharedHistorySyncService: HistorySyncService = new HistorySyncService(
   sharedBrowserDatabase,
   sharedAiraSyncConfigStore,
-  undefined,
   async (): Promise<void> => {
     await sharedHistoryRepository.refreshPreview(100);
   }
@@ -486,19 +469,11 @@ const sharedSyncService: SyncService = new SyncService(
 BookmarkMutationService.configureDefaultSyncPendingMarker((changedAt: number) => {
   return sharedSyncExperienceCoordinator.recordBookmarkMutation(changedAt);
 });
-export const sharedMembershipRepository: MembershipRepository = new MembershipRepository();
-export const sharedNewUserGiftRepository: NewUserGiftRepository = new NewUserGiftRepository();
 export const sharedBottomToolbarGuideRepository: BottomToolbarGuideRepository = new BottomToolbarGuideRepository();
 export const sharedTabsOverviewSegmentGuideRepository: TabsOverviewSegmentGuideRepository =
   new TabsOverviewSegmentGuideRepository();
 export const sharedCrossDeviceLinkGuideRepository: CrossDeviceLinkGuideRepository =
   new CrossDeviceLinkGuideRepository();
-export const sharedMembershipFeature: MembershipFeature =
-  new MembershipFeature(sharedMembershipRepository, undefined, undefined, undefined, sharedAiraSyncConfigStore);
-sharedCrossDeviceTabPresenceCoordinator.configureMembershipFacts(
-  (): AiraMembershipState => sharedMembershipFeature.getState(),
-  (): AiraLapsedProView => sharedMembershipFeature.getLapsedProState()
-);
 const sharedUserScriptSourceFetchService: UserScriptSourceFetchService = new UserScriptSourceFetchService(
   sharedNativeHttpProxyResolutionService
 );
@@ -507,7 +482,6 @@ const sharedUserScriptPackageLifecycleCoordinator: UserScriptPackageLifecycleCoo
     sharedUserScriptRepository,
     sharedUserScriptValueStateStore,
     sharedUserScriptRuntimeStateRepository,
-    sharedMembershipFeature,
     sharedUserScriptSourceFetchService
   );
 export const sharedUserScriptInstallSessionCoordinator: UserScriptInstallSessionCoordinator =
@@ -553,7 +527,6 @@ const sharedSyncRemoteStatusCoordinator: SyncRemoteStatusCoordinator =
 const sharedSyncBookmarkDomain: SyncBookmarkDomain =
   new SyncBookmarkDomain(
     sharedSyncService,
-    sharedMembershipFeature,
     sharedSyncRemoteStatusCoordinator
   );
 const sharedNovelBookshelfSyncModule: NovelBookshelfSyncModule = new NovelBookshelfSyncModule(
@@ -565,7 +538,6 @@ const sharedPersonalizationSyncService: PersonalizationSyncService =
   new PersonalizationSyncService(
     sharedPersonalizationSyncConfigStore,
     sharedAiraSyncConfigStore,
-    sharedMembershipFeature,
     new PersonalizationSyncSnapshotService({
       preferencesRepository: sharedPreferencesRepository,
       homePagePresentationSettingsRepository: sharedHomePagePresentationSettingsRepository,
@@ -610,7 +582,6 @@ const sharedSyncExperienceAutomaticRuntime: SyncExperienceAutomaticRuntime =
     sharedSyncService,
     sharedPersonalizationSyncService,
     sharedAiraSyncConfigStore,
-    sharedMembershipFeature,
     sharedSyncBookmarkDomain,
     sharedSyncPersonalizationDomain,
     sharedHistorySyncService,
@@ -628,7 +599,7 @@ sharedHistoryRepository.setSyncContextProvider(() => {
     enabled: sharedSyncExperienceStateStore.getState().historySelected &&
       sharedSyncExperienceStateStore.getState().historyAccountUid === account.uid &&
       historyProvider !== undefined &&
-      (historyProvider === 'huawei_space' || sharedMembershipFeature.getState().plan === 'pro'),
+      historyProvider === 'huawei_space',
     accountUid: account.uid,
     clientId: settings.sourceId,
     deviceName: 'Aira HarmonyOS'
@@ -639,7 +610,6 @@ sharedHistoryRepository.setSyncChangeHandler(() => {
 });
 export const sharedAccountIdentityChangeCoordinator: AccountIdentityChangeCoordinator =
   new AccountIdentityChangeCoordinator(
-    sharedMembershipFeature,
     sharedActivityRepository,
     undefined,
     () => sharedActivityTracker.flush(),
@@ -658,7 +628,6 @@ const sharedSyncExperienceProviderOperations: SyncExperienceProviderOperations =
   new SyncExperienceProviderOperations(
     sharedSyncService,
     sharedPersonalizationSyncService,
-    sharedMembershipFeature,
     sharedSyncExperienceProviderActivation,
     sharedSyncExperienceAutomaticRuntime
   );
@@ -681,7 +650,6 @@ export const sharedSyncExperienceCoordinator: SyncExperienceCoordinator =
     sharedHistorySyncService,
     sharedSyncExperienceAutomaticRuntime,
     sharedSyncExperienceAdvancedOperations,
-    sharedMembershipFeature,
     sharedHuaweiSpaceBookmarkUpgradeStore
   );
 const sharedAiraCloudBookmarkV4BootstrapStateStore: AiraCloudBookmarkV4BootstrapStateStore =
@@ -710,7 +678,6 @@ export const sharedLocalBackupCoordinator: LocalBackupCoordinator = new LocalBac
 export const sharedAiraCloudBookmarkV4BootstrapRuntime: AiraCloudBookmarkV4BootstrapRuntime =
   new AiraCloudBookmarkV4BootstrapRuntime(
     sharedSyncService,
-    sharedMembershipFeature,
     sharedAiraCloudBookmarkV4BootstrapStateStore,
     sharedAiraCloudBookmarkV4BootstrapCoordinator,
     sharedLocalBackupCoordinator
@@ -724,7 +691,6 @@ export const sharedHuaweiAccountMutationCoordinator: HuaweiAccountMutationCoordi
   new HuaweiAccountMutationCoordinator(
     sharedSyncExperienceCoordinator,
     sharedAccountIdentityChangeCoordinator,
-    sharedMembershipFeature
   );
 sharedSearchEngineRepository.setLocalChangeHandler(() => {
   sharedSyncExperienceCoordinator.notifyPersonalizationLocalSettingsChanged();
@@ -753,14 +719,6 @@ sharedNovelReadingCheckpointRepository.setChangeHandler((origin) => {
   if (origin === 'local') {
     sharedSyncExperienceCoordinator.notifyPersonalizationLocalSettingsChanged();
   }
-});
-sharedMembershipFeature.setStateChangeHandler((state) => {
-  void sharedCrossDeviceTabPresenceCoordinator.reconcileMembershipState(state);
-  void sharedAiraCloudBookmarkV4BootstrapRuntime.reconcile().catch((error: Error): void => {
-    hilog.warn(DOMAIN, TAG, 'Aira Cloud Bookmark V4 membership reconcile skipped: %{public}s',
-      JSON.stringify(error));
-  });
-  sharedSyncExperienceCoordinator.notifyMembershipStateChanged();
 });
 let runtimeInitializationPromise: Promise<void> | undefined = undefined;
 let runtimeIdleWarmupPromise: Promise<void> | undefined = undefined;
@@ -815,8 +773,6 @@ export function initializeBrowserAppFirstPaintReadiness(abilityContext: common.U
             sharedAiraSyncConfigStore.initialize().then((): void => undefined))
             .then(() => measureStartupStep('novel_bookshelf_sync_state_store', () =>
               sharedPersonalizationSyncService.initializeNovelBookshelfSelection().then((): void => undefined))),
-          measureStartupStep('membership_repository', () =>
-            sharedMembershipFeature.loadState().then((): void => undefined)),
           measureStartupStep('personalization_sync_config_store', () =>
             sharedPersonalizationSyncConfigStore.initialize().then((): void => undefined))
         ];
@@ -1011,12 +967,6 @@ function buildBrowserRuntimeIdleWarmupTasks(): BrowserRuntimeIdleWarmupTask[] {
     id: 'release_notice_runtime',
     run: () => initializeReleaseNoticeRuntimeSafely()
   }, {
-    id: 'community_update_check_runtime',
-    run: () => initializeCommunityUpdateCheckRuntimeSafely()
-  }, {
-    id: 'new_user_gift_runtime',
-    run: () => sharedNewUserGiftRepository.initialize()
-  }, {
     id: 'bottom_toolbar_guide_runtime',
     run: () => sharedBottomToolbarGuideRepository.initialize()
   }, {
@@ -1152,12 +1102,6 @@ function buildDeferredRuntimeWarmupTasks(): BrowserRuntimeIdleWarmupTask[] {
   }, {
     id: 'translation_secret_migration',
     run: () => sharedTranslationProviderSecretService.migratePlaintextSecrets(sharedTranslationSettingsRepository)
-  }, {
-    id: 'membership_runtime_reconcile',
-    run: () => sharedMembershipFeature.loadState()
-      .then(async (state): Promise<void> => {
-        await sharedCrossDeviceTabPresenceCoordinator.reconcileMembershipState(state);
-      })
   }, {
     id: 'download_runtime_repository',
     run: () => sharedDownloadRuntimeService.initializeRepository()
@@ -1303,19 +1247,6 @@ function measureStartupStepSafely<T>(name: string, task: () => Promise<T>): Prom
     .catch((_error: Error) => undefined);
 }
 
-function refreshMembershipStateAfterLaunch(): Promise<void> {
-  return sharedMembershipFeature.refreshState({ loadSyncConfig: false })
-    .then(async (state): Promise<void> => {
-      await sharedCrossDeviceTabPresenceCoordinator.reconcileMembershipState(state);
-      await sharedAiraCloudBookmarkV4BootstrapRuntime.reconcile();
-      hilog.info(DOMAIN, TAG, 'Membership launch refresh completed: %{public}s', state.plan);
-      sharedSyncExperienceCoordinator.runPendingBookmarksOnForeground();
-    })
-    .catch((error: Error) => {
-      hilog.warn(DOMAIN, TAG, 'Membership launch refresh skipped: %{public}s', JSON.stringify(error));
-    });
-}
-
 function scheduleBrowserRuntimeMaintenance(): void {
   sharedBrowserRuntimeMaintenanceCoordinator.schedule(buildBrowserRuntimeMaintenanceTasks(),
     RUNTIME_MAINTENANCE_START_DELAY_MS,
@@ -1324,9 +1255,6 @@ function scheduleBrowserRuntimeMaintenance(): void {
 
 function buildBrowserRuntimeMaintenanceTasks(): BrowserRuntimeMaintenanceTask[] {
   return [{
-    id: 'membership_refresh',
-    run: () => refreshMembershipStateAfterLaunch()
-  }, {
     id: 'download_restore',
     run: () => measureStartupStepSafely('maintenance_download_v2_reconnect_tasks', () => {
       if (!sharedPreferencesRepository.getPreferences().downloads.autoResumeAfterRestart) {
@@ -1362,14 +1290,6 @@ async function initializeReleaseNoticeRuntimeSafely(): Promise<void> {
     await sharedReleaseNoticeCoordinator.initializeForCurrentVersion();
   } catch (error) {
     hilog.warn(DOMAIN, TAG, 'Release notice init skipped: %{public}s', JSON.stringify(error));
-  }
-}
-
-async function initializeCommunityUpdateCheckRuntimeSafely(): Promise<void> {
-  try {
-    await sharedCommunityUpdateCheckService.initialize();
-  } catch (error) {
-    hilog.warn(DOMAIN, TAG, 'Community update check init skipped: %{public}s', JSON.stringify(error));
   }
 }
 

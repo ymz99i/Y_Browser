@@ -35,7 +35,6 @@ import {
   SETTINGS_PRIVACY_STATEMENT_ROUTE,
   SYNC_DESKTOP_BOOKMARK_GUIDE_ROUTE,
   SYNC_SETTINGS_ROUTE,
-  AIRA_PRO_ROUTE
 } from '../../router/AppRoutes';
 import {
   SiteIconListPresenter,
@@ -616,10 +615,6 @@ export struct BrowserCrossDeviceTabsSheet {
   }
 
   private navigateByRoute(action: CrossDeviceTabsEmptyAction): void {
-    if (action === 'open_pro') {
-      this.pushRoute(AIRA_PRO_ROUTE);
-      return;
-    }
     if (action === 'open_sync_settings') {
       this.pushRoute(SYNC_SETTINGS_ROUTE);
       return;

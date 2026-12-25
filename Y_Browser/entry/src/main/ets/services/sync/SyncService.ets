@@ -62,10 +62,8 @@ import { HuaweiBookmarkFailureMessage } from './HuaweiCloudSyncErrorMessageServi
 import { AiraWebdavRemoteStore } from './AiraWebdavRemoteStore';
 import {
   AiraCloudBookmarkRemoteError,
-  createAiraCloudBookmarkRemoteStore
 } from './AiraCloudBookmarkRemoteStore';
 import {
-  AiraHuaweiSpaceRemoteStore,
   HuaweiSpaceBookmarkSyncError,
   isRetryableHuaweiSpaceBookmarkSyncError
 } from '../../data/sync/AiraHuaweiSpaceRemoteStore';
@@ -76,8 +74,6 @@ import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDist
 import { AIRA_PERSONAL_SERVER_INSTANCE_SERVICE } from './AiraPersonalServerInstanceService';
 
 type AiraWebdavRemoteStoreFactory = (settings: AiraSyncSettings) => AiraSyncRemoteStore;
-type AiraHuaweiCloudRemoteStoreFactory = (settings: AiraSyncSettings) => AiraSyncRemoteStore;
-type AiraHuaweiSpaceRemoteStoreFactory = (settings: AiraSyncSettings) => AiraSyncRemoteStore;
 type AiraPersonalServerRemoteStoreFactory = (settings: AiraSyncSettings) => AiraSyncRemoteStore;
 
 export type AiraBookmarkTargetMergeIntent = 'ordinary' | 'provider-switch';
@@ -146,8 +142,6 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     new AiraBookmarkIdentityNoOpService();
   private syncConfigStore?: AiraSyncConfigStore;
   private webdavRemoteStoreFactory: AiraWebdavRemoteStoreFactory;
-  private huaweiCloudRemoteStoreFactory: AiraHuaweiCloudRemoteStoreFactory;
-  private huaweiSpaceRemoteStoreFactory: AiraHuaweiSpaceRemoteStoreFactory;
   private personalServerRemoteStoreFactory: AiraPersonalServerRemoteStoreFactory;
   private nativeAiraCloudGenerationHandler?: (uid: string, commitId: string) => Promise<void>;
   constructor(
@@ -155,9 +149,7 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     preferencesRepository: PreferencesRepository,
     syncConfigStore?: AiraSyncConfigStore,
     webdavRemoteStoreFactory?: AiraWebdavRemoteStoreFactory,
-    huaweiCloudRemoteStoreFactory?: AiraHuaweiCloudRemoteStoreFactory,
     workThrottle?: AiraSyncWorkThrottleService,
-    huaweiSpaceRemoteStoreFactory?: AiraHuaweiSpaceRemoteStoreFactory,
     personalServerRemoteStoreFactory?: AiraPersonalServerRemoteStoreFactory
   ) {
     this.workThrottle = workThrottle ?? new AiraSyncWorkThrottleService();
@@ -169,15 +161,6 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     this.syncConfigStore = syncConfigStore;
     this.webdavRemoteStoreFactory = webdavRemoteStoreFactory ?? ((settings: AiraSyncSettings) => {
       return new AiraWebdavRemoteStore(settings.webdav, AIRA_SYNC_DEFAULT_ROOT);
-    });
-    this.huaweiCloudRemoteStoreFactory = huaweiCloudRemoteStoreFactory ?? ((settings: AiraSyncSettings) => {
-      return createAiraCloudBookmarkRemoteStore(settings.huaweiCloud.uid);
-    });
-    this.huaweiSpaceRemoteStoreFactory = huaweiSpaceRemoteStoreFactory ?? ((settings: AiraSyncSettings) => {
-      return new AiraHuaweiSpaceRemoteStore(
-        settings.huaweiSpace.uid,
-        settings.huaweiSpace.databaseName || AIRA_HUAWEI_SPACE_BOOKMARK_DATABASE_NAME
-      );
     });
     this.personalServerRemoteStoreFactory = personalServerRemoteStoreFactory ?? ((settings: AiraSyncSettings) => {
       return AIRA_PERSONAL_SERVER_INSTANCE_SERVICE.createBookmarkStore(settings);
@@ -335,57 +318,13 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
   }
 
   async warmupHuaweiSpaceTransport(): Promise<void> {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('huawei_space')) {
-      return;
-    }
-    const startedAt = Date.now();
-    AiraSyncJankProbe.mark('warmup_start');
-    try {
-      const settings = await this.initializeAiraSyncSettings();
-      if (settings.remoteKind !== 'huawei_space') {
-        AiraSyncJankProbe.endExtra('warmup', startedAt, 'skip=not_huawei_space');
-        return;
-      }
-      const uid = settings.huaweiSpace.uid.trim();
-      if (uid.length <= 0) {
-        AiraSyncJankProbe.endExtra('warmup', startedAt, 'skip=no_uid');
-        return;
-      }
-      const databaseName = settings.huaweiSpace.databaseName.trim().length > 0
-        ? settings.huaweiSpace.databaseName.trim()
-        : AIRA_HUAWEI_SPACE_BOOKMARK_DATABASE_NAME;
-      const store = new AiraHuaweiSpaceRemoteStore(uid, databaseName);
-      await store.warmupTransport();
-      AiraSyncJankProbe.end('warmup', startedAt);
-    } catch (error) {
-      const candidate = error as Error;
-      AiraSyncJankProbe.endExtra('warmup', startedAt, 'failed');
-      hilog.warn(
-        0x0000,
-        'HuaweiSpaceRdb',
-        'transport warmup failed message=%{public}s',
-        candidate.message ?? JSON.stringify(error)
-      );
-    }
   }
 
   async checkHuaweiSpaceCapability(
     uid?: string,
     databaseName: string = AIRA_HUAWEI_SPACE_BOOKMARK_DATABASE_NAME
   ): Promise<void> {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('huawei_space')) {
       throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('huawei_space'));
-    }
-    const settings = this.getAiraSyncSettings();
-    const resolvedUid = (uid ?? settings.huaweiSpace.uid).trim();
-    const resolvedDatabaseName = databaseName.trim().length > 0
-      ? databaseName.trim()
-      : (settings.huaweiSpace.databaseName || AIRA_HUAWEI_SPACE_BOOKMARK_DATABASE_NAME);
-    const store = new AiraHuaweiSpaceRemoteStore(
-      resolvedUid,
-      resolvedDatabaseName
-    );
-    await store.checkCapability();
   }
 
   selectActiveProvider(
@@ -2204,7 +2143,7 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
       throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('aira_cloud'));
     }
-    return this.huaweiCloudRemoteStoreFactory(settings);
+    throw new Error('This provider is unavailable.');
   }
 
   private createBlockedMergeResult(mergeResult: AiraBookmarkMergeResult): AiraBookmarkMergeSyncResult {
@@ -2436,9 +2375,6 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     const failure = this.createBookmarkSyncFailure(fallbackStage);
     if (error instanceof HuaweiSpaceBookmarkSyncError) {
       failure.safeDetail = error.message;
-      if (error.writeStep !== undefined) {
-        failure.code += `-${error.writeStep}`;
-      }
       if (error.code !== undefined) {
         failure.code += `-E${error.code}`;
       }
@@ -2534,7 +2470,7 @@ export class SyncService implements AiraCloudBookmarkV4BootstrapDomain {
     if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('huawei_space')) {
       throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('huawei_space'));
     }
-    return this.huaweiSpaceRemoteStoreFactory(settings);
+    throw new Error('This provider is unavailable.');
   }
 
   private stripBookmarkTombstones(snapshot: AiraSyncSnapshot): AiraSyncSnapshot {

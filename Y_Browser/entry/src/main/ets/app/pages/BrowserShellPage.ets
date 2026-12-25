@@ -1,3 +1,4 @@
+import { buildDefaultMembershipState } from '../../common/models/MembershipModels';
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
 import { loginComponentManager } from '@kit.AccountKit';
@@ -152,7 +153,6 @@ import {
   sharedTranslationSecretStore,
   sharedTranslationSettingsRepository,
   createUserScriptBrowserRuntimeCoordinator,
-  sharedMembershipFeature,
   sharedAiraSyncConfigStore,
   sharedHuaweiAccountMutationCoordinator,
   sharedBookmarkFolderSelectionPreparationCoordinator,
@@ -160,11 +160,8 @@ import {
   sharedBrowserProxyRuntimeRefreshCoordinator,
   sharedActivityTracker,
   sharedAppReviewPromptRepository,
-  sharedNewUserGiftRepository,
   sharedBottomToolbarGuideRepository,
   sharedReleaseNoticeCoordinator,
-  sharedCommunityUpdateCheckService,
-  sharedClientUpdatePolicyService,
   sharedAiraCloudBookmarkV4BootstrapRuntime,
   sharedBrowserGestureOnboardingPromptCoordinator,
   sharedDownloadPolicyService,
@@ -186,20 +183,9 @@ import {
 } from '../../core/review/AppReviewPromptCoordinator';
 import { ReleaseNoticeUiState } from '../../core/update/ReleaseNoticeCoordinator';
 import {
-  ClientUpdatePolicyState
-} from '../../services/update/ClientUpdatePolicyService';
-import {
   ReleaseNoticePresentationCoordinator,
   ReleaseNoticePresentationShellFacts
 } from '../../core/update/ReleaseNoticePresentationCoordinator';
-import {
-  CommunityUpdateAction,
-  CommunityUpdateCheckCoordinator,
-  CommunityUpdateCheckShellFacts,
-  CommunityUpdateCheckSnapshot,
-  CommunityUpdateCheckSurface,
-  createIdleCommunityUpdateSnapshot
-} from '../../core/update/CommunityUpdateCheckCoordinator';
 import {
   BrowserHomePagePresentationState,
   BrowserHomePresentationViewModel,
@@ -426,10 +412,6 @@ import {
   BrowserMediaRuntimeObservationApplicationHost,
   resolveMediaPageUrl
 } from '../../core/browser/media/BrowserMediaRuntimeObservationApplicationCoordinator';
-import {
-  BrowserPhonePagePushCoordinator,
-  BrowserPhonePagePushSnapshot,
-} from '../../core/browser/BrowserPhonePagePushCoordinator';
 import {
   BrowserToolbarSystemSheetContent,
   isBrowserToolbarSystemSheetType
@@ -831,35 +813,7 @@ import { resolveAppResourceText } from '../../core/resources/AppResourceText';
 import {
   BrowserAppShortcutActionCoordinator
 } from '../../core/browser/BrowserAppShortcutActionCoordinator';
-import {
-  FeatureGateAction,
-  FeatureGateCoordinator,
-  FeatureGateSnapshot
-} from '../../core/membership/FeatureGateCoordinator';
-import {
-  AiraProPurchaseCoordinator,
-  AiraProPurchaseFlowHostAdapter
-} from '../../core/membership/AiraProPurchaseCoordinator';
-import { HuaweiIapProductView } from '../../services/membership/HuaweiIapPurchaseService';
-import { rememberAiraProLifetimeStorePrice } from '../../services/membership/AiraProStorePricePolicy';
 import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDistributionCapabilityOwner';
-import { sharedNationalDayOfferStore } from '../../data/membership/NationalDayOfferStore';
-import { NationalDayOfferCoordinator } from '../../core/membership/NationalDayOfferCoordinator';
-import { AiraProNationalDayOfferDialog } from '../components/membership/AiraProNationalDayOfferDialog';
-import { HuaweiPaymentLaunchDialog } from '../components/membership/HuaweiPaymentLaunchDialog';
-import {
-  RenewalReminderCoordinator,
-  RenewalReminderShellFacts
-} from '../../core/membership/RenewalReminderCoordinator';
-import { sharedRenewalReminderRepository } from '../../data/membership/RenewalReminderRepository';
-import {
-  createHiddenNewUserGiftSnapshot,
-  NewUserGiftAction,
-  NewUserGiftCoordinator,
-  NewUserGiftShellFacts,
-  NewUserGiftSnapshot
-} from '../../core/membership/NewUserGiftCoordinator';
-import { AIRA_NEW_USER_GIFT_REVISION_KEY } from '../../core/membership/NewUserGiftRefreshSignal';
 import { resolveCockpitAdaptation } from '../../core/browser/BrowserCockpitAdaptationPolicy';
 import {
   BrowserDeviceFormFactor,
@@ -886,8 +840,6 @@ import {
 } from '../../core/sync/SyncSettingsRefreshSignal';
 import { HuaweiLoginSheetContent } from '../components/account/HuaweiLoginSheetContent';
 import { dismissOnboardingStackIfRequested } from '../router/OnboardingNavigation';
-import { FeatureGateOverlay } from '../components/browser/FeatureGateOverlay';
-import { NewUserGiftOverlay } from '../components/browser/NewUserGiftOverlay';
 import { BottomToolbarGuideOverlay } from '../components/onboarding/BottomToolbarGuideOverlay';
 import {
   isBrowserNewWindowTestUrl
@@ -1023,8 +975,6 @@ import {
   BOOKMARK_FOLDER_OVERLAY_OPEN_DELAY_MS,
   ROOT_BOTTOM_PANEL_EXPANDED_SCRIM_Z_INDEX,
   CONTROLLER_ATTACH_RESTORE_FALLBACK_DELAY_MS,
-  FEATURE_GATE_OVERLAY_ANIMATION_DURATION_MS,
-  FEATURE_GATE_OVERLAY_OPEN_DELAY_MS,
   HLS_TAKEOVER_OVERLAY_ANIMATION_DURATION_MS,
   HOME_TAB_URL,
   LOG_DOMAIN,
@@ -1109,11 +1059,6 @@ import {
   BrowserHostedWebParkingSlots
 } from '../components/browser/BrowserHostedWebSurfaceSlots';
 import { ReleaseNoticeSheet } from '../components/update/ReleaseNoticeSheet';
-import { CommunityUpdateOverlay } from '../components/update/CommunityUpdateOverlay';
-import {
-  ClientUpdateRequiredAction,
-  ClientUpdateRequiredOverlay
-} from '../components/update/ClientUpdateRequiredSheet';
 import {
   AiraCloudBookmarkV4BootstrapOverlay
 } from '../components/sync/AiraCloudBookmarkV4BootstrapOverlay';
@@ -1915,7 +1860,7 @@ struct BrowserShellPage {
     }
   };
   private browserQrScanCoordinator: BrowserQrScanCoordinator =
-    new BrowserQrScanCoordinator(sharedAiraSyncConfigStore, this.browserQrScanShell);
+    new BrowserQrScanCoordinator(this.browserQrScanShell);
   private appProxySettingsViewModel: AppProxySettingsViewModel = new AppProxySettingsViewModel();
   private appProxySettingsCoordinator: AppProxySettingsCoordinator = new AppProxySettingsCoordinator(
     sharedPreferencesRepository,
@@ -2753,61 +2698,6 @@ struct BrowserShellPage {
     new BrowserHomepageBackdropAppearanceCoordinator();
   private browserHostedWebLayerPresentationViewModel: BrowserHostedWebLayerPresentationViewModel =
     new BrowserHostedWebLayerPresentationViewModel();
-  private featureGateCoordinator: FeatureGateCoordinator = new FeatureGateCoordinator(
-    sharedMembershipFeature,
-    this.browserTransientSurfaceCoordinator,
-    this.browserShellRouteCoordinator,
-    (snapshot: FeatureGateSnapshot): void => {
-      this.featureGateSnapshot = snapshot;
-    },
-    FEATURE_GATE_OVERLAY_OPEN_DELAY_MS,
-    FEATURE_GATE_OVERLAY_ANIMATION_DURATION_MS
-  );
-  /**
-   * The Pro gate can complete a purchase without leaving the surface, so the
-   * shell owns a purchase flow of its own; the membership page keeps its
-   * separate instance because the two are never on screen at once.
-   */
-  private featureGatePurchaseCoordinator: AiraProPurchaseCoordinator =
-    new AiraProPurchaseCoordinator(sharedMembershipFeature);
-  private featureGatePurchaseHost: AiraProPurchaseFlowHostAdapter = new AiraProPurchaseFlowHostAdapter(
-    (): void => {
-      // A completed purchase changes the plan, so the gate that triggered it is
-      // no longer valid; drop it and let the next evaluation re-decide.
-      this.featureGateCoordinator.handleAction('dismiss');
-    },
-    (): void => {
-      this.showNativeToast($r('app.string.settings_pro_login_required'));
-    },
-    (message: ResourceStr): void => {
-      this.showNativeToast(message);
-    },
-    (visible: boolean): void => {
-      this.setHuaweiPaymentLaunchVisible(visible);
-    }
-  );
-  /**
-   * Unprompted "your Pro period ended" reminder. It reuses the feature-gate
-   * surface, and it is the only path that consumes the once-per-lapse
-   * do-not-disturb record.
-   */
-  private renewalReminderCoordinator: RenewalReminderCoordinator = new RenewalReminderCoordinator(
-    sharedMembershipFeature,
-    sharedRenewalReminderRepository,
-    this.browserTransientSurfaceCoordinator,
-    this.featureGateCoordinator,
-    {
-      resolveFacts: (): RenewalReminderShellFacts => {
-        const boundary = this.tabScopedEventContextCoordinator.resolveCurrentBoundary();
-        return {
-          appVisible: this.isBrowserShellVisible,
-          homeVisible: this.showHomePage,
-          privacyMode: boundary.privacyMode,
-          promptBlockingFacts: this.buildTransientPromptBlockingFacts()
-        };
-      }
-    }
-  );
   private browserActiveTabRuntimeRestoreHost: BrowserActiveTabRuntimeRestoreHost = {
     resolveFacts: () => ({
       activeTabId: this.activeTabId,
@@ -3534,10 +3424,7 @@ struct BrowserShellPage {
       this.elementInspectionSessionShell
     );
   private webPageShareService: WebPageShareService = new WebPageShareService();
-  private phonePagePushCoordinator: BrowserPhonePagePushCoordinator =
-    new BrowserPhonePagePushCoordinator(this.featureGateCoordinator, sharedAiraSyncConfigStore);
   private systemSettingsLaunchService: SystemSettingsLaunchService = new SystemSettingsLaunchService();
-  private clientUpdatePolicyUnsubscribe?: () => void;
   private appReviewPromptShell: AppReviewPromptShell = {
     resolveFacts: (): AppReviewPromptShellFacts => {
       return {
@@ -3594,8 +3481,6 @@ struct BrowserShellPage {
     new OfflinePageOpenCoordinator({ repository: sharedOfflinePageRepository })
   );
   private offlinePageSaveCoordinator: OfflinePageSaveCoordinator = new OfflinePageSaveCoordinator({
-    membershipFeature: sharedMembershipFeature,
-    featureGateCoordinator: this.featureGateCoordinator,
     shell: this.offlinePageSaveShell,
     repository: sharedOfflinePageRepository,
     activityTracker: sharedActivityTracker,
@@ -3892,11 +3777,6 @@ struct BrowserShellPage {
       const url = this.resolveCurrentWebPageActionUrl();
       return {
         context: this.getAbilityContext(),
-        entitlementContext: {
-          dataScope: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().dataScope,
-          privacyMode: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().privacyMode,
-          loggedIn: true
-        },
         tabId: this.activeTabId,
         url: url,
         title: this.currentTitle.length > 0 ? this.currentTitle : url,
@@ -3912,8 +3792,6 @@ struct BrowserShellPage {
     showToast: (message: ResourceStr): void => this.showNativeToast(message)
   };
   private webAppInstallCoordinator: WebAppInstallCoordinator = new WebAppInstallCoordinator(
-    sharedMembershipFeature,
-    this.featureGateCoordinator,
     this.browserRuntimeLifecyclePort,
     this.webAppInstallShell
   );
@@ -4356,8 +4234,6 @@ struct BrowserShellPage {
       this.browserRuntimeLifecyclePort,
       this.browserAdBlockCoordinator,
       this.tabScopedEventContextCoordinator,
-      sharedMembershipFeature,
-      this.featureGateCoordinator,
       this.browserSiteControlsRuntimeCoordinator,
       this.manualElementHideRuntimeShell
     );
@@ -5018,12 +4894,6 @@ struct BrowserShellPage {
       appReviewPromptCoordinator: this.appReviewPromptCoordinator,
       resolveReleaseNoticePresentationCoordinator: (): ReleaseNoticePresentationCoordinator =>
         this.releaseNoticePresentationCoordinator,
-      resolveNewUserGiftCoordinator: (): NewUserGiftCoordinator =>
-        this.newUserGiftCoordinator,
-      resolveCommunityUpdateCheckCoordinator: (): CommunityUpdateCheckCoordinator =>
-        this.communityUpdateCheckCoordinator,
-      resolveRenewalReminderCoordinator: (): RenewalReminderCoordinator =>
-        this.renewalReminderCoordinator,
       resolveTabsOverviewSessionCoordinator: (): BrowserTabsOverviewSessionCoordinator =>
         this.tabsOverviewSessionCoordinator,
       resolveHomePresentationSessionCoordinator: (): BrowserHomePresentationSessionCoordinator =>
@@ -5287,33 +5157,6 @@ struct BrowserShellPage {
   @State private bookmarkBarFolderOptions: BookmarkFolderOptionView[] = [];
   private bookmarkBarFolderRequest?: BrowserDesktopBookmarkBarFolderNameRequest = undefined;
   private bookmarkBarBookmarkRequest?: BrowserDesktopBookmarkBarBookmarkEditorRequest = undefined;
-  private huaweiPaymentLaunchVisible: boolean = false;
-  private huaweiPaymentLaunchDialogController: CustomDialogController = new CustomDialogController({
-    builder: HuaweiPaymentLaunchDialog(),
-    autoCancel: false,
-    isModal: true,
-    alignment: DialogAlignment.Center,
-    customStyle: false,
-    backgroundColor: resolveCenteredDialogSurfaceColor(),
-    backgroundBlurStyle: BlurStyle.NONE,
-    cornerRadius: CENTERED_DIALOG_CORNER_RADIUS_VP,
-    width: 280,
-    onWillDismiss: (_dismissDialogAction: DismissDialogAction): void => {
-    }
-  });
-  private nationalDayOfferDialogController: CustomDialogController = new CustomDialogController({
-    builder: AiraProNationalDayOfferDialog({
-      onPurchase: (): void => {
-        this.purchaseNationalDayLifetime();
-      }
-    }),
-    customStyle: true,
-    backgroundBlurStyle: BlurStyle.NONE,
-    cornerRadius: CENTERED_DIALOG_CORNER_RADIUS_VP,
-    width: resolveCenteredDialogControllerWidth('s'),
-    autoCancel: true,
-    alignment: DialogAlignment.Center
-  });
   /** One dialog serves "new folder" and "rename folder"; the request carries the headings. */
   private bookmarkBarFolderNameDialogController: CustomDialogController = new CustomDialogController({
     alignment: DialogAlignment.Center,
@@ -5707,62 +5550,8 @@ struct BrowserShellPage {
         }
       }
     );
-  private newUserGiftCoordinator: NewUserGiftCoordinator = new NewUserGiftCoordinator(
-    sharedMembershipFeature,
-    sharedNewUserGiftRepository,
-    this.browserTransientSurfaceCoordinator,
-    {
-      resolveFacts: (): NewUserGiftShellFacts => {
-        return {
-          dataScope: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().dataScope,
-          privacyMode: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().privacyMode,
-          appVisible: this.isBrowserShellVisible,
-          promptBlockingFacts: this.buildTransientPromptBlockingFacts()
-        };
-      },
-      publishState: (snapshot: NewUserGiftSnapshot): void => {
-        this.newUserGiftSnapshot = snapshot;
-      },
-      showToast: (message: string): void => this.showNativeToast(message)
-    }
-  );
   private readonly browserWindowPresentationProfileInputService: BrowserWindowPresentationProfileInputService =
     new BrowserWindowPresentationProfileInputService();
-  private communityUpdateCheckSurface: CommunityUpdateCheckSurface = {
-    present: (request: BrowserTransientSurfacePresentationRequest): BrowserTransientSurfaceToken =>
-      this.browserTransientSurfaceCoordinator.present(request),
-    dismiss: (id: BrowserTransientSurfaceId): void => {
-      this.browserTransientSurfaceCoordinator.dismiss(id);
-    },
-    isReleaseNoticeBlocked: (facts: BrowserTransientPromptBlockingFacts): boolean =>
-      this.browserTransientSurfaceCoordinator.isReleaseNoticeBlocked(facts)
-  };
-  private communityUpdateCheckCoordinator: CommunityUpdateCheckCoordinator =
-    new CommunityUpdateCheckCoordinator(
-      sharedCommunityUpdateCheckService,
-      this.communityUpdateCheckSurface,
-      {
-        resolveFacts: (): CommunityUpdateCheckShellFacts => {
-          return {
-            appVisible: this.isBrowserShellVisible,
-            privacyMode: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().privacyMode,
-            promptBlockingFacts: this.buildTransientPromptBlockingFacts()
-          };
-        },
-        publishState: (snapshot: CommunityUpdateCheckSnapshot): void => {
-          this.communityUpdateSnapshot = snapshot;
-        },
-        openReleasePage: (url: string): void => {
-          this.browserAppUrlOpenCoordinator.open({
-            url: url,
-            title: resolveAppResourceText($r('app.string.browser_shell_001')),
-            intent: 'new_tab',
-            source: 'app_ui'
-          });
-        },
-        showToast: (message: string): void => this.showNativeToast(message)
-      }
-    );
   private readonly browserDeviceFormFactorCoordinator: BrowserDeviceFormFactorCoordinator =
     new BrowserDeviceFormFactorCoordinator();
   private bottomToolbarGuideSurface: BottomToolbarGuideSurface = {
@@ -6155,7 +5944,6 @@ struct BrowserShellPage {
   @State pendingDownloadPrompt?: PendingDownloadPromptState = undefined;
   @State browserUserScriptApplicationSnapshot: BrowserUserScriptApplicationSnapshot =
     this.browserUserScriptApplicationCoordinator.getSnapshot();
-  @State featureGateSnapshot: FeatureGateSnapshot = this.featureGateCoordinator.getSnapshot();
   @State phoneSystemSheetVisible: boolean = false;
   /**
    * Bumped by sign-in, sign-out, and membership changes so the toolbar sheet's account capsule
@@ -6163,8 +5951,6 @@ struct BrowserShellPage {
    */
   @StorageLink(SYNC_SETTINGS_REFRESH_REVISION_KEY) @Watch('handleRootBottomPanelAccountRefreshSignal')
   private rootBottomPanelAccountRefreshRevision: number = 0;
-  @StorageProp(AIRA_NEW_USER_GIFT_REVISION_KEY) @Watch('handleRootBottomPanelAccountRefreshSignal')
-  private rootBottomPanelMembershipRefreshRevision: number = 0;
   private accountCapsuleLoginButtonController: loginComponentManager.LoginWithHuaweiIDButtonController =
     new loginComponentManager.LoginWithHuaweiIDButtonController()
       .onClickLoginWithHuaweiIDButton((
@@ -6178,12 +5964,7 @@ struct BrowserShellPage {
   @State browserQrScanSessionSnapshot: BrowserQrScanSessionSnapshot =
     DEFAULT_BROWSER_QR_SCAN_SESSION_SNAPSHOT;
   @State releaseNoticeState: ReleaseNoticeUiState = this.releaseNoticePresentationCoordinator.getSnapshot();
-  @State newUserGiftSnapshot: NewUserGiftSnapshot = createHiddenNewUserGiftSnapshot();
-  @State communityUpdateSnapshot: CommunityUpdateCheckSnapshot = createIdleCommunityUpdateSnapshot();
   @State bottomToolbarGuideSnapshot: BottomToolbarGuideSnapshot = createHiddenBottomToolbarGuideSnapshot();
-  @StorageProp(AIRA_NEW_USER_GIFT_REVISION_KEY) @Watch('handleNewUserGiftRefreshSignal')
-  private newUserGiftRefreshRevision: number = 0;
-  @State clientUpdatePolicyState: ClientUpdatePolicyState = sharedClientUpdatePolicyService.getSnapshot();
   @StorageProp(AIRA_CLOUD_BOOKMARK_V4_BOOTSTRAP_REVISION_KEY) @Watch('refreshAiraCloudBookmarkV4BootstrapState')
   private airaCloudBookmarkV4BootstrapRevision: number = 0;
   @State private airaCloudBookmarkV4BootstrapState: AiraCloudBookmarkV4BootstrapViewState =
@@ -6646,20 +6427,6 @@ struct BrowserShellPage {
     resolveBookmarkTarget: (): BrowserBookmarkActionTarget => this.buildCurrentBookmarkActionTarget(),
     resolveCurrentPageActionUrl: (): string => this.resolveCurrentWebPageActionUrl(),
     submitAddress: (rawInput: string): void => this.submitRootBottomAddressInput(rawInput),
-    resolveSnapshot: (): BrowserPhonePagePushSnapshot => {
-      const tabId = this.activeTabId;
-      return {
-        entitlementContext: {
-          dataScope: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().dataScope,
-          privacyMode: this.tabScopedEventContextCoordinator.resolveCurrentBoundary().privacyMode,
-          loggedIn: true
-        },
-        uid: sharedAiraSyncConfigStore.getSettings().huaweiCloud.uid.trim(),
-        url: this.resolveCurrentWebPageActionUrl(),
-        title: this.currentTitle,
-        controller: this.browserRuntimeLifecyclePort.resolveController(tabId)
-      };
-    },
     showToast: (message: string): void => this.showNativeToast(message),
     goHomePreservingCurrentTab: (): Promise<void> => this.browserTabHomeCoordinator.goHome(),
     prepareDirectHomeReveal: async (): Promise<void> => {
@@ -6708,7 +6475,6 @@ struct BrowserShellPage {
       offlinePageSaveCoordinator: this.offlinePageSaveCoordinator,
       pageFindCoordinator: this.browserPageFindCoordinator,
       pageShareCoordinator: this.browserPageShareCoordinator,
-      phonePagePushCoordinator: this.phonePagePushCoordinator,
       readerModeCoordinator: this.articleReadingSession,
       novelReaderSession: this.novelReaderSession,
       runtimeLifecyclePort: this.browserRuntimeLifecyclePort,
@@ -6741,10 +6507,7 @@ struct BrowserShellPage {
     mediaResourceSessionCoordinator: this.browserMediaResourceSessionCoordinator,
     userScriptApplicationCoordinator: this.browserUserScriptApplicationCoordinator,
     transientSurfaceCoordinator: this.browserTransientSurfaceCoordinator,
-    featureGateCoordinator: this.featureGateCoordinator,
-    newUserGiftCoordinator: this.newUserGiftCoordinator,
     bottomToolbarGuideCoordinator: this.bottomToolbarGuideCoordinator,
-    communityUpdateCheckCoordinator: this.communityUpdateCheckCoordinator,
     homeShortcutStateCoordinator: this.homeShortcutStateCoordinator,
     releaseNoticePresentationCoordinator: this.releaseNoticePresentationCoordinator,
     unifiedLinkApplicationCoordinator: this.browserUnifiedLinkApplicationCoordinator,
@@ -6926,18 +6689,9 @@ struct BrowserShellPage {
   aboutToAppear(): void {
     this.browserPageForeground = true;
     AppStorage.setOrCreate(CENTERED_HOME_SEARCH_GEOMETRY_OPEN_KEY, false);
-    this.featureGateCoordinator.bindStorePriceRefresh((): void => {
-      this.refreshFeatureGateStorePrice();
-    });
-    this.nationalDayOfferCoordinator.scheduleEvaluation();
     dismissOnboardingStackIfRequested();
     this.browserDownloadConfirmOverlayCoordinator.setDownloadLocationPicker(
       (): Promise<boolean> => this.changeDownloadLocationFromPrompt()
-    );
-    this.clientUpdatePolicyUnsubscribe = sharedClientUpdatePolicyService.subscribe(
-      (state: ClientUpdatePolicyState): void => {
-        this.clientUpdatePolicyState = state;
-      }
     );
     this.refreshAiraCloudBookmarkV4BootstrapState();
     const storage = this.getSharedStageStorage();
@@ -6971,7 +6725,6 @@ struct BrowserShellPage {
     this.reconcileShellTabPresentation();
     this.browserShellLifecycleCoordinator.handleAppear();
     this.scheduleColdStartPostFirstFrameWork();
-    void this.checkClientUpdatePolicy();
   }
 
   aboutToDisappear(): void {
@@ -6979,19 +6732,15 @@ struct BrowserShellPage {
     this.browserPageForeground = false;
     this.browserMediaDiscoveryCoordinator.cancelResourceScan(this.browserMediaDiscoveryHost);
     this.cancelWindowInsetRequests();
-    this.featureGatePurchaseCoordinator.cancelPurchaseConsent();
     this.browserWebCapabilityPromptApplicationCoordinator.dismissPendingSystemPermissionSettingsPrompt();
     this.browserVolumeKeyAudioService.stop();
     AppStorage.setOrCreate(CENTERED_HOME_SEARCH_GEOMETRY_OPEN_KEY, false);
-    this.setHuaweiPaymentLaunchVisible(false);
     this.homeWallpaperPlaybackGate.dispose();
     this.browserAddressBarTabSwipeCoordinator.cancel();
     this.browserTabSwipeCoverCoordinator.dispose();
     this.browserWebBottomSafeAreaCoordinator.dispose();
     this.browserWebToolbarClearanceCoordinator.dispose();
     this.rootBottomPanelToolbarSystemSheetRequested = false;
-    this.clientUpdatePolicyUnsubscribe?.();
-    this.clientUpdatePolicyUnsubscribe = undefined;
     this.coldStartDeferredContentMountGeneration += 1;
     this.userScriptRuntimeCoordinator.cancelDocumentStartScriptWarmup();
     this.browserUserAgentRuntimePolicyCoordinator.dispose();
@@ -7027,7 +6776,6 @@ struct BrowserShellPage {
     this.browserPageChromeThemeSamplingCoordinator.resumeTab(this.activeTabId);
     this.browserWebBottomSafeAreaCoordinator.setVisible(true);
     this.noteBottomToolbarGuideBrowsingSurface();
-    void this.checkClientUpdatePolicy();
   }
 
   /**
@@ -7044,7 +6792,6 @@ struct BrowserShellPage {
 
   onPageHide(): void {
     this.popupPermissions.reset();
-    this.featureGatePurchaseCoordinator.cancelPurchaseConsent();
     this.browserPageShareCoordinator.close();
     this.browserBackgroundOpenPromptCoordinator.dismissAll();
     this.browserVolumeKeyAudioService.stop();
@@ -7060,39 +6807,6 @@ struct BrowserShellPage {
     this.browserAddressBarTabSwipeCoordinator.cancel();
     this.browserWebBottomSafeAreaCoordinator.setVisible(false);
     this.browserWebTopImmersionSessionCoordinator.releaseCoveredPage('page-hide');
-  }
-
-  private checkClientUpdatePolicy(): Promise<void> {
-    return sharedClientUpdatePolicyService.check(sharedAiraSyncConfigStore.getSettings())
-      .then((): void => undefined)
-      .catch((_error: Error): void => {
-        // The policy is fail-open; a transient network error must not affect local browsing.
-      });
-  }
-
-  private handleClientUpdateRequiredAction(action: ClientUpdateRequiredAction): void {
-    const state = this.clientUpdatePolicyState;
-    sharedClientUpdatePolicyService.deferCurrentRequirement();
-    if (action === 'continue_local') {
-      this.browserNativeAlertDialogPresenter.inform({
-        title: $r('app.string.browser_shell_003'),
-        message: $r('app.string.browser_shell_012'),
-        confirmLabel: $r('app.string.settings_advanced_backup_confirm')
-      });
-      return;
-    }
-    const updateTask = state.updateUrl.length > 0
-      ? this.systemSettingsLaunchService.openExternalUrl(this.getAbilityContext(), state.updateUrl)
-      : this.systemSettingsLaunchService.openAppGalleryDetailPage(this.getAbilityContext());
-    updateTask.then((result): void => {
-      if (!result.success) {
-        this.browserNativeAlertDialogPresenter.inform({
-          title: $r('app.string.browser_shell_017'),
-          message: $r('app.string.settings_sync_update_failed_detail', result.message),
-          confirmLabel: $r('app.string.settings_advanced_backup_confirm')
-        });
-      }
-    });
   }
 
   build() {
@@ -7195,7 +6909,6 @@ struct BrowserShellPage {
               !this.showTabsSheet && !this.isVideoTakeoverBlockingSurfaceVisible() &&
               !this.browserFullscreenSessionPresentation.fullScreenModeEnabled &&
               !this.manualElementHideSelectionPresentation.active && !this.sitePermissionPromptVisible &&
-              !this.clientUpdatePolicyState.required &&
               !this.browserPrivateModeLockCoordinator.shouldShowOverlay(
                 this.privateModeLockSessionSnapshot, this.tabScopedEventContextCoordinator.isCurrentBoundaryPrivate()),
             this.resolveEffectiveWebLayerRect(),
@@ -7216,14 +6929,6 @@ struct BrowserShellPage {
         })
       }
 
-      if (this.clientUpdatePolicyState.required) {
-        ClientUpdateRequiredOverlay({
-          state: this.clientUpdatePolicyState,
-          onAction: (action: ClientUpdateRequiredAction): void => {
-            this.handleClientUpdateRequiredAction(action);
-          }
-        })
-      }
 
       if (this.browserTransientSurfaceSnapshot.systemSheet.type !== 'none') {
         BrowserSystemSurfaceHost({
@@ -7663,9 +7368,6 @@ struct BrowserShellPage {
    * A resolved account identity is the only thing that can make the new-user
    * gift claimable, so re-evaluate when the identity change owner raises it.
    */
-  private handleNewUserGiftRefreshSignal(): void {
-    this.newUserGiftCoordinator.scheduleEvaluation();
-  }
 
   /**
    * The one place an app is handed to AppGallery, reached by a homepage shortcut that
@@ -8373,7 +8075,7 @@ struct BrowserShellPage {
     this.loadRootBottomPanelLocalAvatarIfNeeded();
     return this.rootBottomPanelAccountCapsuleViewModel.buildState(
       sharedAiraSyncConfigStore.getSettings(),
-      sharedMembershipFeature.getState(),
+      buildDefaultMembershipState(),
       this.rootBottomPanelLocalAvatarUri
     );
   }
@@ -8399,24 +8101,6 @@ struct BrowserShellPage {
    * complete. Basic service mode also blocks accounts, matching the settings account card.
    */
   private handleRootBottomPanelAccountCapsule(): void {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      return;
-    }
-    if (!this.isFullAppServiceMode()) {
-      this.showNativeToast($r('app.string.settings_center_01'));
-      return;
-    }
-    if (this.rootBottomPanelAccountCapsuleViewModel
-      .buildState(sharedAiraSyncConfigStore.getSettings(), sharedMembershipFeature.getState())
-      .signedIn) {
-      this.browserShellRouteCoordinator.openHuaweiAccountInfoPage();
-      return;
-    }
-    if (!sharedHuaweiAccountMutationCoordinator.canSignIn(this.buildRootBottomPanelBoundaryInput())) {
-      this.showNativeToast($r('app.string.settings_pro_sign_in_private'));
-      return;
-    }
-    this.browserTransientSurfaceCoordinator.openSystemSheet('accountLogin');
   }
 
   private handleAccountCapsuleLoginResult(
@@ -10314,23 +9998,9 @@ struct BrowserShellPage {
         this.appProxyQuickSheetCoordinator.handleSurfaceDismissed();
       } else if (update.surfaceId === 'wifi_qr_result') {
         this.browserQrScanCoordinator.handleSurfaceDismissed('wifi_credentials');
-      } else if (update.surfaceId === 'feature_gate') {
-        this.featureGateCoordinator.handleSurfaceDismissed();
-        this.renewalReminderCoordinator.handleSurfaceDismissed();
-      } else if (update.surfaceId === 'new_user_gift') {
-        this.newUserGiftCoordinator.handleSurfaceDismissed();
       } else if (update.surfaceId === 'bottom_toolbar_guide') {
         this.bottomToolbarGuideCoordinator.handleSurfaceDismissed();
-      } else if (update.surfaceId === 'community_update') {
-        this.communityUpdateCheckCoordinator.handleSurfaceDismissed();
       }
-    }
-    if (update.lane === 'custom_bottom' &&
-      update.reason === 'reveal' &&
-      update.surfaceId === 'new_user_gift') {
-      // The announcement is only spent once it actually reaches the user; an
-      // abandoned mount must not consume the one-time notice.
-      this.newUserGiftCoordinator.handleSurfaceRevealed();
     }
     if (update.lane === 'custom_bottom' &&
       update.reason === 'reveal' &&
@@ -10339,25 +10009,7 @@ struct BrowserShellPage {
       // spends the one-time guide.
       this.bottomToolbarGuideCoordinator.handleSurfaceRevealed();
     }
-    if (update.lane === 'custom_bottom' &&
-      update.reason === 'reveal' &&
-      update.surfaceId === 'feature_gate') {
-      // Same rule for the renewal reminder: only a sheet that reached the user
-      // consumes the once-per-lapse record.
-      this.renewalReminderCoordinator.handleSurfaceRevealed();
-    }
-    if (update.lane === 'custom_bottom' &&
-      update.reason === 'reveal' &&
-      update.surfaceId === 'community_update') {
-      // Only a card that reached the user spends the one-time notice for that release.
-      this.communityUpdateCheckCoordinator.handleSurfaceRevealed();
-    }
     if (!update.snapshot.blocksAutomaticPrompts) {
-      // The reminder can only present on a free lane. Without this it would be
-      // decided once at startup and lost forever if anything held the lane at
-      // that moment, so re-decide whenever the lane clears.
-      this.renewalReminderCoordinator.scheduleEvaluation();
-      this.nationalDayOfferCoordinator.scheduleEvaluation();
       // The toolbar lesson waits the same way: a Web page arms it, and a prompt
       // holding the lane then must not drop it. It still presents only while the
       // floating toolbar is the frame in front of that page.
@@ -10407,31 +10059,6 @@ struct BrowserShellPage {
           this.browserQrScanCoordinator.handleWifiResultAction(action);
         }
       })
-    } else if (this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceId === 'feature_gate') {
-      FeatureGateOverlay({
-        visible: this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceVisible,
-        state: this.featureGateSnapshot,
-        layoutMode: this.browserShellPresentationOperations?.snapshot()?.shellFamily ?? 'phone',
-        onAction: (action: FeatureGateAction) => {
-          if (action === 'purchase_plan') {
-            this.startFeatureGatePurchase();
-            return;
-          }
-          this.featureGateCoordinator.handleAction(action);
-        },
-        onSelectPlan: (planId: string): void => {
-          this.featureGateCoordinator.selectRenewalPlan(planId);
-        }
-      })
-    } else if (this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceId === 'new_user_gift') {
-      NewUserGiftOverlay({
-        visible: this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceVisible,
-        state: this.newUserGiftSnapshot,
-        layoutMode: this.browserShellPresentationOperations?.snapshot()?.shellFamily ?? 'phone',
-        onAction: (action: NewUserGiftAction) => {
-          this.newUserGiftCoordinator.handleAction(action);
-        }
-      })
     } else if (this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceId === 'bottom_toolbar_guide') {
       BottomToolbarGuideOverlay({
         visible: this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceVisible,
@@ -10439,15 +10066,6 @@ struct BrowserShellPage {
         layoutMode: this.browserShellPresentationOperations?.snapshot()?.shellFamily ?? 'phone',
         onAction: (action: BottomToolbarGuideAction) => {
           this.bottomToolbarGuideCoordinator.handleAction(action);
-        }
-      })
-    } else if (this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceId === 'community_update') {
-      CommunityUpdateOverlay({
-        visible: this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceVisible,
-        state: this.communityUpdateSnapshot,
-        layoutMode: this.browserShellPresentationOperations?.snapshot()?.shellFamily ?? 'phone',
-        onAction: (action: CommunityUpdateAction) => {
-          this.communityUpdateCheckCoordinator.handleAction(action);
         }
       })
     } else if (this.browserTransientSurfaceSnapshot.activeCustomBottomSurfaceId === 'bookmark_folder_selection') {
@@ -11591,10 +11209,6 @@ struct BrowserShellPage {
   }
 
   private handleCrossDeviceEmptyNavigate(action: CrossDeviceTabsEmptyAction): boolean {
-    if (action === 'open_pro') {
-      this.browserShellRouteCoordinator.openAiraProPage();
-      return true;
-    }
     if (action === 'open_sync_settings') {
       this.browserShellRouteCoordinator.openSyncSettingsPage();
       return true;
@@ -11850,12 +11464,6 @@ struct BrowserShellPage {
   }
 
   private async saveWebLinkFromContextMenuOffline(tabId: string, url: string, title: string): Promise<void> {
-    if (!await this.offlinePageSaveCoordinator.ensureLinkSaveAccess(
-      this.tabScopedEventContextCoordinator.resolveDataScope(tabId),
-      this.tabScopedEventContextCoordinator.resolvePrivacyMode(tabId)
-    )) {
-      return;
-    }
     this.offlinePageSaveCoordinator.clearPendingLinkSave();
     const sourceTab = this.tabManager.getTab(this.tabs, tabId);
     await this.browserTabPreviewActionCoordinator.captureForegroundSeedSource(
@@ -12371,128 +11979,6 @@ struct BrowserShellPage {
       this.showNativeToast(result.message);
     }).catch((error: Error) => {
       this.handleCopyError(error);
-    });
-  }
-
-  private featureGateStorePriceRequest: number = 0;
-
-  /**
-   * The renewal sheet opens with the last known price, then replaces it with
-   * the price Huawei is charging now. The activity price therefore appears and
-   * disappears with the store, without another release.
-   */
-  private refreshFeatureGateStorePrice(): void {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('huawei_iap')) {
-      return;
-    }
-    const request = this.featureGateStorePriceRequest + 1;
-    this.featureGateStorePriceRequest = request;
-    this.featureGatePurchaseCoordinator.queryProProducts(this.getAbilityContext())
-      .then((products: HuaweiIapProductView[]) => {
-        if (request !== this.featureGateStorePriceRequest) {
-          return;
-        }
-        const priceText = this.findLifetimeStorePriceText(products);
-        if (priceText.length === 0) {
-          return;
-        }
-        rememberAiraProLifetimeStorePrice(priceText);
-        this.featureGateCoordinator.applyLifetimeStorePrice(priceText);
-      })
-      .catch((_error: Error) => {
-      });
-  }
-
-  private findLifetimeStorePriceText(products: HuaweiIapProductView[]): string {
-    for (let index = 0; index < products.length; index++) {
-      if (products[index].period === 'one_time') {
-        return products[index].priceText;
-      }
-    }
-    return '';
-  }
-
-  /**
-   * Buys the plan the renewal gate currently has selected. The gate only offers
-   * this action when it built a renewal payload, so the selected id is real.
-   */
-  private nationalDayOfferCoordinator: NationalDayOfferCoordinator = new NationalDayOfferCoordinator(
-    sharedMembershipFeature,
-    sharedNationalDayOfferStore,
-    {
-      promptsBlocked: (): boolean => this.browserTransientSurfaceSnapshot.blocksAutomaticPrompts,
-      openOffer: (): void => {
-        this.nationalDayOfferDialogController.open();
-      }
-    }
-  );
-
-  private resolvePurchaseAccountUid(): string {
-    const cloudUid = sharedAiraSyncConfigStore.getSettings().huaweiCloud.uid.trim();
-    if (cloudUid.length > 0) {
-      return cloudUid;
-    }
-    const stateUid = sharedMembershipFeature.getState().userId.trim();
-    if (stateUid.length > 0 && stateUid !== 'local') {
-      return stateUid;
-    }
-    return '';
-  }
-
-  private setHuaweiPaymentLaunchVisible(visible: boolean): void {
-    if (visible === this.huaweiPaymentLaunchVisible) {
-      return;
-    }
-    this.huaweiPaymentLaunchVisible = visible;
-    try {
-      if (visible) {
-        this.huaweiPaymentLaunchDialogController.open();
-      } else {
-        this.huaweiPaymentLaunchDialogController.close();
-      }
-    } catch (_error) {
-    }
-  }
-
-  private purchaseNationalDayLifetime(): void {
-    try {
-      this.nationalDayOfferDialogController.close();
-    } catch (_error) {
-    }
-    const boundary = this.tabScopedEventContextCoordinator.resolveCurrentBoundary();
-    void this.featureGatePurchaseCoordinator.startPurchaseFlow(
-      getContext(this) as common.UIAbilityContext,
-      'one_time',
-      this.resolvePurchaseAccountUid(),
-      this.featureGatePurchaseHost,
-      {
-        profileId: boundary.profileId,
-        privacyMode: boundary.privacyMode,
-        dataScope: boundary.dataScope
-      }
-    ).catch((error: Error): void => {
-      hilog.warn(LOG_DOMAIN, LOG_TAG, 'National Day lifetime purchase failed: %{public}s', JSON.stringify(error));
-    });
-  }
-
-  private startFeatureGatePurchase(): void {
-    const planId = this.featureGateCoordinator.resolveSelectedRenewalPlanId();
-    if (planId.length === 0) {
-      return;
-    }
-    const boundary = this.tabScopedEventContextCoordinator.resolveCurrentBoundary();
-    void this.featureGatePurchaseCoordinator.startPurchaseFlow(
-      getContext(this) as common.UIAbilityContext,
-      planId,
-      this.resolvePurchaseAccountUid(),
-      this.featureGatePurchaseHost,
-      {
-        profileId: boundary.profileId,
-        privacyMode: boundary.privacyMode,
-        dataScope: boundary.dataScope
-      }
-    ).catch((error: Error): void => {
-      hilog.warn(LOG_DOMAIN, LOG_TAG, 'Aira Pro renewal purchase failed: %{public}s', JSON.stringify(error));
     });
   }
 
@@ -13485,10 +12971,7 @@ struct BrowserShellPage {
     this.browserQrScanCoordinator.resetSession();
     this.browserWebPageToolsCoordinator.reset();
     this.releaseNoticePresentationCoordinator.handleShellReset();
-    this.newUserGiftCoordinator.handleShellReset();
-    this.communityUpdateCheckCoordinator.handleShellReset();
     this.bottomToolbarGuideCoordinator.handleShellReset();
-    this.renewalReminderCoordinator.handleShellReset();
     this.applyBrowserSystemSheetDisappearEffect(systemSheetResetEffect);
     this.appReviewPromptCoordinator.handleShellReset();
     this.articleReadingSession.resetSpeechVoicePickerState();

@@ -30,18 +30,6 @@ interface SyncExperienceGoalDescriptor {
 
 const SYNC_EXPERIENCE_GOALS: SyncExperienceGoalDescriptor[] = [
   {
-    id: 'aira_cloud',
-    title: $r('app.string.settings_sync_goal_cloud'),
-    description: $r('app.string.settings_sync_goal_cloud_desc'),
-    requiresPro: true
-  },
-  {
-    id: 'huawei_space',
-    title: $r('app.string.settings_sync_goal_huawei'),
-    description: $r('app.string.settings_sync_goal_huawei_desc'),
-    requiresPro: false
-  },
-  {
     id: 'webdav',
     title: $r('app.string.settings_sync_goal_webdav'),
     description: $r('app.string.settings_sync_goal_webdav_desc'),

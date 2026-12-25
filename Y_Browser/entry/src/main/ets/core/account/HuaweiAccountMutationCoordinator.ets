@@ -4,7 +4,6 @@ import {
   BrowserPrivacyEffectPolicyService
 } from '../../services/privacy/BrowserPrivacyEffectPolicyService';
 import { BrowserProfileBoundaryService } from '../browser/BrowserProfileBoundaryService';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { AccountIdentityChangeCoordinator } from './AccountIdentityChangeCoordinator';
 import { SyncActivationResult } from '../sync/SyncActivationModels';
 import { SyncExperienceCoordinator } from '../sync/SyncExperienceCoordinator';
@@ -25,20 +24,17 @@ export function preferSignOutMessage(result: HuaweiAccountSignOutResult): Resour
 export class HuaweiAccountMutationCoordinator {
   private syncExperienceCoordinator: SyncExperienceCoordinator;
   private accountIdentityChangeCoordinator: AccountIdentityChangeCoordinator;
-  private membershipFeature: MembershipFeature;
   private privacyEffectPolicy: BrowserPrivacyEffectPolicyService;
   private profileBoundaryService: BrowserProfileBoundaryService;
 
   constructor(
     syncExperienceCoordinator: SyncExperienceCoordinator,
     accountIdentityChangeCoordinator: AccountIdentityChangeCoordinator,
-    membershipFeature: MembershipFeature,
     privacyEffectPolicy: BrowserPrivacyEffectPolicyService = new BrowserPrivacyEffectPolicyService(),
     profileBoundaryService: BrowserProfileBoundaryService = new BrowserProfileBoundaryService()
   ) {
     this.syncExperienceCoordinator = syncExperienceCoordinator;
     this.accountIdentityChangeCoordinator = accountIdentityChangeCoordinator;
-    this.membershipFeature = membershipFeature;
     this.privacyEffectPolicy = privacyEffectPolicy;
     this.profileBoundaryService = profileBoundaryService;
   }
@@ -105,7 +101,6 @@ export class HuaweiAccountMutationCoordinator {
     if (!this.canRefreshAiraAccountProfile(boundaryInput)) {
       return;
     }
-    await this.membershipFeature.refreshAccountProfileForBoundary(boundaryInput);
   }
 
   async signOut(boundaryInput: BrowserDataBoundaryInput): Promise<HuaweiAccountSignOutResult> {
@@ -116,9 +111,6 @@ export class HuaweiAccountMutationCoordinator {
         message: $r('app.string.settings_account_sign_out_private')
       };
     }
-    await sharedCrossDeviceTabPresenceCoordinator.clearCurrentAccountSnapshot()
-      .catch((_error: Error): void => {
-      });
     await this.syncExperienceCoordinator.clearHuaweiAccountIdentity();
     return {
       ok: true,

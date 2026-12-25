@@ -1,13 +1,10 @@
 import { common } from '@kit.AbilityKit';
 import { fileUri } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
-import { AIRA_FEATURE_WEBAPP_INSTALL } from '../../common/constants/MembershipFeatureKeys';
 import {
   WebAppInstallRepository,
   sharedWebAppInstallRepository
 } from '../../data/webapps/WebAppInstallRepository';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
-import { EntitlementContext } from '../../services/membership/EntitlementService';
 import {
   DesktopShortcutResult,
   DesktopShortcutService
@@ -24,11 +21,9 @@ import { sharedWebAppDesktopInstallSyncService } from '../../services/webapps/We
 import { BrowserRuntimeLifecyclePort } from '../../services/web/BrowserRuntimeLifecyclePort';
 import { WebAppLaunchTarget } from '../../data/webapps/WebAppInstallModels';
 import { parseWebAppLaunchAddress, resolveWebAppLaunchTarget } from './WebAppLaunchAddress';
-import { FeatureGateCoordinator } from '../membership/FeatureGateCoordinator';
 
 export interface WebAppInstallShellSnapshot {
   context: common.UIAbilityContext;
-  entitlementContext: EntitlementContext;
   tabId: string;
   url: string;
   title: string;
@@ -96,8 +91,6 @@ interface WebAppInstallSession {
 }
 
 export class WebAppInstallCoordinator {
-  private membershipFeature: MembershipFeature;
-  private featureGateCoordinator: FeatureGateCoordinator;
   private runtimeLifecyclePort: BrowserRuntimeLifecyclePort;
   private shell: WebAppInstallShell;
   private policyService: WebAppInstallPolicyService;
@@ -118,8 +111,6 @@ export class WebAppInstallCoordinator {
   };
 
   constructor(
-    membershipFeature: MembershipFeature,
-    featureGateCoordinator: FeatureGateCoordinator,
     runtimeLifecyclePort: BrowserRuntimeLifecyclePort,
     shell: WebAppInstallShell,
     policyService: WebAppInstallPolicyService = new WebAppInstallPolicyService(),
@@ -127,8 +118,6 @@ export class WebAppInstallCoordinator {
     iconSelectionService: WebAppInstallIconSelectionService = new WebAppInstallIconSelectionService(),
     installRepository: WebAppInstallRepository = sharedWebAppInstallRepository
   ) {
-    this.membershipFeature = membershipFeature;
-    this.featureGateCoordinator = featureGateCoordinator;
     this.runtimeLifecyclePort = runtimeLifecyclePort;
     this.shell = shell;
     this.policyService = policyService;
@@ -148,16 +137,7 @@ export class WebAppInstallCoordinator {
     this.session = undefined;
     await this.iconSelectionService.discard(previousSession?.customIcon);
     await sharedWebAppDesktopInstallSyncService.sync();
-    const currentUsage = (await this.installRepository.getAll()).length;
-    const accessSnapshot = this.shell.captureSnapshot();
-    const entitlementContext: EntitlementContext = {
-      dataScope: accessSnapshot.entitlementContext.dataScope,
-      privacyMode: accessSnapshot.entitlementContext.privacyMode,
-      loggedIn: accessSnapshot.entitlementContext.loggedIn,
-      currentUsage: currentUsage
-    };
-    if (!await this.featureGateCoordinator.ensureAccess(AIRA_FEATURE_WEBAPP_INSTALL, entitlementContext) ||
-      requestId !== this.sessionSequence) {
+    if (requestId !== this.sessionSequence) {
       return;
     }
     const snapshot = this.shell.captureSnapshot();
@@ -318,12 +298,6 @@ export class WebAppInstallCoordinator {
         display: target.display,
         currentUrl: launchUrl
       });
-      if (result.ok) {
-        try {
-          await this.membershipFeature.recordUsage(AIRA_FEATURE_WEBAPP_INSTALL);
-        } catch (_error) {
-        }
-      }
       this.shell.showToast(result.message);
     } catch (_error) {
       this.shell.showToast($r('app.string.settings_web_app_install_failed'));

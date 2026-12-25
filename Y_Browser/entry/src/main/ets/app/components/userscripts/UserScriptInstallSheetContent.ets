@@ -1,5 +1,4 @@
 import { DEFAULT_THEME_PALETTE } from '../../../features/theme/palettes/DefaultThemePalette';
-import router from '@ohos.router';
 import { UserScriptInstallScreen } from './UserScriptInstallScreen';
 import {
   UserScriptManualSourceEditOwner,
@@ -23,8 +22,6 @@ import {
   sharedPreferencesRepository,
   sharedUserScriptInstallSessionCoordinator
 } from '../../bootstrap/BrowserAppRuntime';
-import { AIRA_PRO_ROUTE } from '../../router/AppRoutes';
-import { EntitlementDecision } from '../../../common/models/MembershipModels';
 import { AppServiceModeGateService } from '../../../services/settings/AppServiceModeGateService';
 import {
   BROWSER_THEME_STORAGE_PAGE_BACKGROUND_KEY
@@ -240,15 +237,6 @@ export struct UserScriptInstallSheetContent {
       });
   }
 
-  private openAiraProForDeniedInstall(decision: EntitlementDecision): void {
-    if (decision.primaryAction !== 'open_pro') {
-      return;
-    }
-    router.pushUrl({
-      url: AIRA_PRO_ROUTE
-    }).catch((_error: Error) => {});
-  }
-
   private async loadSourceFromInitialUrl(url: string): Promise<void> {
     const result = await sharedUserScriptInstallSessionCoordinator.loadSource({
       type: 'url',
@@ -302,7 +290,6 @@ export struct UserScriptInstallSheetContent {
         return;
       case 'denied':
         this.showSaveFailure(result.errorMessage, result.warnings);
-        this.openAiraProForDeniedInstall(result.entitlementDecision);
         return;
       case 'failed':
         this.showSaveFailure(result.errorMessage, result.warnings);

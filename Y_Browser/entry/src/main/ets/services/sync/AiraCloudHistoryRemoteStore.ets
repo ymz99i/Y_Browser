@@ -2,7 +2,6 @@ import { AiraSyncSnapshotJson } from './AiraSyncSnapshotJson';
 import { AiraSystemHttpRequest } from '../network/AiraSystemHttpRequest';
 import { http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AIRA_HOSTED_API_BASE_URL } from '../../common/config/AiraDistributionCapabilityOwner';
 import {
   HISTORY_SYNC_BOOTSTRAP_PAGE_SIZE,
   HISTORY_SYNC_EXCHANGE_BATCH_SIZE,
@@ -17,10 +16,8 @@ import {
 } from '../../common/models/HistorySyncModels';
 import {
   AiraCloudBookmarkApiAuthProvider,
-  RuntimeAiraCloudBookmarkApiAuthProvider
 } from './AiraCloudBookmarkRemoteStore';
 
-export const AIRA_CLOUD_HISTORY_SYNC_API_ENDPOINT: string = AIRA_HOSTED_API_BASE_URL + '/sync/v1/history';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'AiraCloudHistory';
@@ -176,12 +173,12 @@ export class NetworkAiraCloudHistoryRemoteStore implements AiraCloudHistoryRemot
   constructor(
     endpoint: string,
     uid: string,
-    authProvider?: AiraCloudBookmarkApiAuthProvider,
+    authProvider: AiraCloudBookmarkApiAuthProvider,
     adapter?: AiraCloudHistoryApiHttpAdapter
   ) {
     this.endpoint = endpoint.trim().replace(/\/+$/, '');
     this.uid = uid.trim();
-    this.authProvider = authProvider ?? new RuntimeAiraCloudBookmarkApiAuthProvider();
+    this.authProvider = authProvider;
     this.adapter = adapter ?? new NetworkAiraCloudHistoryApiHttpAdapter();
   }
 
@@ -409,6 +406,3 @@ export class NetworkAiraCloudHistoryRemoteStore implements AiraCloudHistoryRemot
   }
 }
 
-export function createAiraCloudHistoryRemoteStore(uid: string): AiraCloudHistoryRemoteStore {
-  return new NetworkAiraCloudHistoryRemoteStore(AIRA_CLOUD_HISTORY_SYNC_API_ENDPOINT, uid);
-}

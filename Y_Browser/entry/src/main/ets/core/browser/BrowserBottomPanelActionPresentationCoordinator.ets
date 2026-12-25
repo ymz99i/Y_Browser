@@ -318,7 +318,6 @@ export class BrowserBottomPanelActionPresentationCoordinator {
     result.appProxySettings = alwaysEnabled;
     result.home = alwaysEnabled;
     result.share = alwaysEnabled;
-    result.sendToDesktop = alwaysEnabled;
     result.print = alwaysEnabled;
     result.copyLink = alwaysEnabled;
     result.addToDesktop = alwaysEnabled;

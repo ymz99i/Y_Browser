@@ -319,15 +319,6 @@ export class BrowserBottomAddressPanelViewModel {
         disabledMessage: ''
       },
       {
-        id: 'sendToDesktop',
-        title: resolveBrowserBottomAddressPanelActionTitle('sendToDesktop'),
-        trailingText: resolveBrowserBottomAddressPanelActionTrailingText('sendToDesktop'),
-        icon: $r('sys.symbol.rectangle_on_rectangle_fill'),
-        airaIconId: resolveBrowserBottomAddressPanelActionAiraIconId('sendToDesktop'),
-        enabled: true,
-        disabledMessage: ''
-      },
-      {
         id: 'print',
         title: resolveBrowserBottomAddressPanelActionTitle('print'),
         trailingText: resolveBrowserBottomAddressPanelActionTrailingText('print'),

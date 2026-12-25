@@ -1,8 +1,7 @@
+import { buildDefaultMembershipState } from '../../common/models/MembershipModels';
 import { resolveAiraHuaweiAccountIdentity } from '../../common/models/AiraSyncModels';
 import { BrowserDataBoundaryInput } from '../../common/models/BrowserModels';
 import { ActivityRepository } from '../../data/activity/ActivityRepository';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
-import { MEMBERSHIP_REFRESH_ACCOUNT_VISIBLE_FRESH_MS } from '../../services/membership/MembershipRefreshPolicyService';
 import { AiraSyncConfigStore } from '../../services/sync/AiraSyncConfigStore';
 import {
   HuaweiAccountInfoViewModel,
@@ -40,7 +39,6 @@ export interface BrowserLargeScreenAccountPopoverHost {
 
 export class BrowserLargeScreenAccountPopoverCoordinator {
   private syncConfigStore: AiraSyncConfigStore;
-  private membershipFeature: MembershipFeature;
   private activityRepository: ActivityRepository;
   private accountMutationCoordinator: HuaweiAccountMutationCoordinator;
   private host: BrowserLargeScreenAccountPopoverHost;
@@ -52,14 +50,12 @@ export class BrowserLargeScreenAccountPopoverCoordinator {
 
   constructor(
     syncConfigStore: AiraSyncConfigStore,
-    membershipFeature: MembershipFeature,
     activityRepository: ActivityRepository,
     accountMutationCoordinator: HuaweiAccountMutationCoordinator,
     host: BrowserLargeScreenAccountPopoverHost,
     viewModel: HuaweiAccountInfoViewModel = new HuaweiAccountInfoViewModel()
   ) {
     this.syncConfigStore = syncConfigStore;
-    this.membershipFeature = membershipFeature;
     this.activityRepository = activityRepository;
     this.accountMutationCoordinator = accountMutationCoordinator;
     this.host = host;
@@ -74,7 +70,7 @@ export class BrowserLargeScreenAccountPopoverCoordinator {
       signedIn: identity.uid.length > 0,
       profile: this.viewModel.buildState(
         settings,
-        this.membershipFeature.getState(),
+        buildDefaultMembershipState(),
         activityState.accountUid === identity.uid ? activityState.totals : []
       ),
       busy: this.busy,
@@ -209,9 +205,6 @@ export class BrowserLargeScreenAccountPopoverCoordinator {
       await this.accountMutationCoordinator.refreshIdentityProfile(boundaryInput);
     }
     await this.accountMutationCoordinator.refreshAiraAccountProfile(boundaryInput);
-    await this.membershipFeature.refreshStateForBoundary(boundaryInput, {
-      minFreshMs: MEMBERSHIP_REFRESH_ACCOUNT_VISIBLE_FRESH_MS
-    });
     this.publishSnapshot();
   }
 

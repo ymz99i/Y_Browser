@@ -1,7 +1,5 @@
 import { resolveAppResourceText } from '../resources/AppResourceText';
 import { TabRecord } from '../../common/models/BrowserModels';
-import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDistributionCapabilityOwner';
-import { AiraLapsedProView, AiraMembershipState, buildEmptyLapsedProView } from '../../common/models/MembershipModels';
 import {
   AiraPersonalServerConfig,
   AiraSyncSettings
@@ -14,10 +12,6 @@ import {
   CrossDeviceTabPresenceApiError,
   CrossDeviceTabPresenceApiService
 } from '../../services/deviceTabs/CrossDeviceTabPresenceApiService';
-import {
-  HuaweiAccountSyncAuthService,
-  HuaweiAccountSyncIdentity
-} from '../../services/sync/HuaweiAccountSyncAuthService';
 import { AIRA_PERSONAL_SERVER_INSTANCE_SERVICE } from '../../services/sync/AiraPersonalServerInstanceService';
 import { AiraSyncConfigStore } from '../../services/sync/AiraSyncConfigStore';
 import {
@@ -43,20 +37,15 @@ const HEARTBEAT_INTERVAL_MS: number = 60000;
 const MAX_PUBLISHED_TABS: number = 100;
 
 interface CrossDeviceTabPresenceProviderContext {
-  kind: 'aira_cloud' | 'self_hosted';
   preferenceScope: string;
   device: CrossDeviceTabPresenceLocalDevice;
-  uid: string;
-  personalServer?: AiraPersonalServerConfig;
+  personalServer: AiraPersonalServerConfig;
 }
 
 export class CrossDeviceTabPresenceCoordinator {
   private readonly preferencesRepository: CrossDeviceTabPresencePreferencesRepository;
   private readonly apiService: CrossDeviceTabPresenceApiService;
-  private readonly authService: HuaweiAccountSyncAuthService;
   private syncConfigStore?: AiraSyncConfigStore;
-  private membershipStateReader?: () => AiraMembershipState;
-  private lapsedProReader?: () => AiraLapsedProView;
   private readonly tabsByWindowId: Record<string, CrossDeviceTabPresenceTab[] | undefined> = {};
   private readonly foregroundByWindowId: Record<string, boolean | undefined> = {};
   private readonly lifetimeListeners: Record<string, BrowserWindowSessionLifetimeListener | undefined> = {};
@@ -64,29 +53,17 @@ export class CrossDeviceTabPresenceCoordinator {
   private publishTimer: number = -1;
   private heartbeatTimer: number = -1;
   private publishPromise?: Promise<void>;
-  private entitlementBlocked: boolean = false;
 
   constructor(
     preferencesRepository?: CrossDeviceTabPresencePreferencesRepository,
     apiService?: CrossDeviceTabPresenceApiService,
-    authService?: HuaweiAccountSyncAuthService
   ) {
     this.preferencesRepository = preferencesRepository ?? sharedCrossDeviceTabPresencePreferencesRepository;
     this.apiService = apiService ?? new CrossDeviceTabPresenceApiService();
-    this.authService = authService ?? new HuaweiAccountSyncAuthService();
   }
 
   configureSyncConfigStore(syncConfigStore: AiraSyncConfigStore): void {
     this.syncConfigStore = syncConfigStore;
-  }
-
-  /** Membership facts stay with their owner. The panel only reads them to choose an empty page. */
-  configureMembershipFacts(
-    stateReader: () => AiraMembershipState,
-    lapsedReader: () => AiraLapsedProView
-  ): void {
-    this.membershipStateReader = stateReader;
-    this.lapsedProReader = lapsedReader;
   }
 
   reconcileWindowRecords(windowId: string, records: TabRecord[]): void {
@@ -123,134 +100,26 @@ export class CrossDeviceTabPresenceCoordinator {
         }
         return this.loadEnabledPanel(context);
       }
-      if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity() ||
-        !AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
-        const unavailable = !AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity();
         return this.buildPanelState(
           'disabled',
           false,
           localDevice.deviceName,
           [],
-          unavailable
-            ? resolveAppResourceText($r('app.string.device_tabs_link_unavailable'))
-            : resolveAppResourceText($r('app.string.device_tabs_connect_server_title')),
-          buildCrossDeviceTabsEmptyPresentation('connect_personal_server', unavailable ? 'unavailable' : 'community')
+            resolveAppResourceText($r('app.string.device_tabs_connect_server_title')),
+          buildCrossDeviceTabsEmptyPresentation('connect_personal_server', 'community')
         );
-      }
-      const context = await this.resolveProviderContext(settings, localDevice);
-      if (context === undefined) {
-        return this.buildPanelState(
-          'signed_out',
-          false,
-          localDevice.deviceName,
-          [],
-          resolveAppResourceText($r('app.string.device_tabs_sign_in_huawei')),
-          buildCrossDeviceTabsEmptyPresentation('sign_in')
-        );
-      }
-      const proKind = this.resolveCloudProEmptyKind(context.uid);
-      if (proKind !== 'none') {
-        return this.buildPanelState(
-          'disabled',
-          false,
-          context.device.deviceName,
-          [],
-          '',
-          buildCrossDeviceTabsEmptyPresentation(proKind)
-        );
-      }
-      return this.loadEnabledPanel(context);
     } catch (error) {
       const device = await this.preferencesRepository.readLocalDevice();
-      const proRequired = this.isProRequired(error);
       const message = this.resolveErrorMessage(error);
       return this.buildPanelState(
-        proRequired ? 'disabled' : 'error',
+        'error',
         false,
         device.deviceName,
         [],
-        proRequired ? '' : message,
-        buildCrossDeviceTabsEmptyPresentation(proRequired ? 'pro_required' : 'error', proRequired ? '' : message)
+        message,
+        buildCrossDeviceTabsEmptyPresentation('error', message)
       );
     }
-  }
-
-  async reconcileMembershipState(state: AiraMembershipState): Promise<void> {
-    const settings = await this.requireSyncConfigStore().initialize();
-    if (settings.remoteKind === 'self_hosted') {
-      try {
-        const localDevice = await this.preferencesRepository.readLocalDevice();
-        const context = await this.resolveProviderContext(settings, localDevice);
-        if (context === undefined) {
-          throw new Error(resolveAppResourceText($r('app.string.device_tabs_server_not_connected')));
-        }
-        await this.enableProviderByDefault(context);
-      } catch (_error) {
-        this.entitlementBlocked = true;
-        this.clearPublishTimer();
-        this.stopHeartbeat();
-      }
-      return;
-    }
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
-      this.entitlementBlocked = true;
-      this.clearPublishTimer();
-      this.stopHeartbeat();
-      return;
-    }
-    const identity = await this.authService.getCurrentIdentity();
-    if (identity === undefined || identity.uid.trim().length === 0) {
-      this.entitlementBlocked = true;
-      this.clearPublishTimer();
-      this.stopHeartbeat();
-      return;
-    }
-    const uid = identity.uid.trim();
-    const enabledPreference = await this.preferencesRepository.readEnabledPreference(uid);
-    if (!this.isActiveProState(state, uid)) {
-      this.entitlementBlocked = true;
-      this.clearPublishTimer();
-      this.stopHeartbeat();
-      if (enabledPreference === true) {
-        const device = await this.preferencesRepository.readLocalDevice();
-        await this.apiService.clear(uid, device.deviceId).catch((_error: Error): void => {
-        });
-      }
-      return;
-    }
-    this.entitlementBlocked = false;
-    // A member who has never touched the switch starts on. An explicit off stays off.
-    if (enabledPreference === undefined) {
-      await this.preferencesRepository.setEnabled(uid, true);
-    }
-    if (enabledPreference === false) {
-      this.clearPublishTimer();
-      this.stopHeartbeat();
-      return;
-    }
-    if (this.hasForegroundWindow()) {
-      this.startHeartbeat();
-      this.schedulePublish();
-    }
-  }
-
-  async clearCurrentAccountSnapshot(): Promise<void> {
-    const settings = await this.requireSyncConfigStore().initialize();
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
-      return;
-    }
-    const identity = await this.authService.getCurrentIdentity();
-    if (identity === undefined || identity.uid.trim().length === 0) {
-      return;
-    }
-    // Personal Server keeps publishing on its own credential. Signing out only withdraws
-    // the account snapshot, and must not stop that other channel's heartbeat.
-    if (settings.remoteKind !== 'self_hosted') {
-      this.clearPublishTimer();
-      this.stopHeartbeat();
-    }
-    const device = await this.preferencesRepository.readLocalDevice();
-    await this.apiService.clear(identity.uid, device.deviceId);
   }
 
   /**
@@ -268,7 +137,6 @@ export class CrossDeviceTabPresenceCoordinator {
     }
     await this.preferencesRepository.setEnabled(context.preferenceScope, enabled);
     if (enabled) {
-      this.entitlementBlocked = false;
       if (this.hasForegroundWindow()) {
         this.startHeartbeat();
         this.schedulePublish();
@@ -308,25 +176,15 @@ export class CrossDeviceTabPresenceCoordinator {
   }
 
   private shouldDefaultLinkEnabled(context: CrossDeviceTabPresenceProviderContext): boolean {
-    if (context.kind === 'self_hosted') {
-      return true;
-    }
-    if (this.membershipStateReader === undefined) {
-      return false;
-    }
-    return this.isActiveProState(this.membershipStateReader(), context.uid);
+    return true;
   }
 
   private async withdrawSnapshot(context: CrossDeviceTabPresenceProviderContext): Promise<void> {
     try {
-      if (context.kind === 'self_hosted' && context.personalServer !== undefined) {
         await this.apiService.clearPersonalServer(
           context.personalServer.baseUrl,
           context.personalServer.deviceToken
         );
-        return;
-      }
-      await this.apiService.clear(context.uid, context.device.deviceId);
     } catch (_error) {
       // Withdrawing is best effort: the snapshot expires on its own within the online window.
     }
@@ -378,7 +236,7 @@ export class CrossDeviceTabPresenceCoordinator {
   }
 
   private startHeartbeat(): void {
-    if (this.heartbeatTimer >= 0 || !this.hasForegroundWindow() || this.entitlementBlocked) {
+    if (this.heartbeatTimer >= 0 || !this.hasForegroundWindow()) {
       return;
     }
     this.heartbeatTimer = setInterval((): void => {
@@ -422,36 +280,16 @@ export class CrossDeviceTabPresenceCoordinator {
       this.stopHeartbeat();
       return;
     }
-    if (context.kind === 'aira_cloud' && this.entitlementBlocked) {
-      return;
-    }
-    if (context.kind === 'self_hosted' && this.entitlementBlocked) {
-      this.entitlementBlocked = false;
-      this.startHeartbeat();
-    }
     if (!await this.resolveLinkEnabled(context)) {
       this.stopHeartbeat();
       return;
     }
-    try {
-      if (context.kind === 'self_hosted' && context.personalServer !== undefined) {
         await this.apiService.publishPersonalServer(
           context.personalServer.baseUrl,
           context.personalServer.deviceToken,
           context.device,
           this.collectPublishedTabs()
         );
-      } else {
-        await this.apiService.publish(context.uid, context.device, this.collectPublishedTabs());
-      }
-    } catch (error) {
-      const detail = error as Error;
-      if (this.isProRequired(detail)) {
-        this.entitlementBlocked = true;
-        this.stopHeartbeat();
-      }
-      throw detail;
-    }
   }
 
   private collectPublishedTabs(): CrossDeviceTabPresenceTab[] {
@@ -539,12 +377,10 @@ export class CrossDeviceTabPresenceCoordinator {
         buildCrossDeviceTabsEmptyPresentation('link_disabled')
       );
     }
-    const result = context.kind === 'self_hosted' && context.personalServer !== undefined
-      ? await this.apiService.listPersonalServer(
+      const result = await this.apiService.listPersonalServer(
         context.personalServer.baseUrl,
         context.personalServer.deviceToken
-      )
-      : await this.apiService.list(context.uid, context.device.deviceId);
+      );
     const empty = result.devices.length === 0
       ? buildCrossDeviceTabsEmptyPresentation('no_devices')
       : CROSS_DEVICE_TABS_EMPTY_NONE;
@@ -558,26 +394,6 @@ export class CrossDeviceTabPresenceCoordinator {
       onlineWindowMs: result.onlineWindowMs,
       empty: empty
     };
-  }
-
-  /**
-   * Pro is checked only after a Huawei identity exists, and only once that identity's
-   * membership has been loaded. A missing reader or a not-yet-hydrated account does not
-   * pretend to be a paywall; the list call still reports `pro_required` if it is.
-   */
-  private resolveCloudProEmptyKind(uid: string): CrossDeviceTabsEmptyKind {
-    if (this.membershipStateReader === undefined) {
-      return 'none';
-    }
-    const state = this.membershipStateReader();
-    if (state.userId.trim() !== uid || this.isActiveProState(state, uid)) {
-      return 'none';
-    }
-    const lapsed = this.lapsedProReader === undefined ? buildEmptyLapsedProView() : this.lapsedProReader();
-    if (lapsed.uid === uid && lapsed.expiredAt > 0) {
-      return 'pro_expired';
-    }
-    return 'pro_required';
   }
 
   private buildPanelState(
@@ -606,17 +422,11 @@ export class CrossDeviceTabPresenceCoordinator {
     return message.length > 0 ? message : resolveAppResourceText($r('app.string.device_tabs_unavailable'));
   }
 
-  private isProRequired(error: Object): boolean {
-    const detail = error as CrossDeviceTabPresenceApiError;
-    return detail.code === 'pro_required';
-  }
-
   private async enableProviderByDefault(context: CrossDeviceTabPresenceProviderContext): Promise<void> {
     const enabledPreference = await this.preferencesRepository.readEnabledPreference(context.preferenceScope);
     if (enabledPreference !== true) {
       await this.preferencesRepository.setEnabled(context.preferenceScope, true);
     }
-    this.entitlementBlocked = false;
     if (this.hasForegroundWindow()) {
       this.startHeartbeat();
       this.schedulePublish();
@@ -635,10 +445,7 @@ export class CrossDeviceTabPresenceCoordinator {
    * Personal Server is the other channel, and only when it is the active sync provider.
    */
   private isSupportedProvider(settings: AiraSyncSettings): boolean {
-    if (settings.remoteKind === 'self_hosted') {
-      return true;
-    }
-    return AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud');
+    return settings.remoteKind === 'self_hosted';
   }
 
   private async resolveProviderContext(
@@ -652,7 +459,6 @@ export class CrossDeviceTabPresenceCoordinator {
         throw new Error(resolveAppResourceText($r('app.string.device_tabs_server_device_missing')));
       }
       return {
-        kind: 'self_hosted',
         preferenceScope: `personal-server:${config.instanceId}`,
         device: {
           deviceId: pairedDeviceId,
@@ -662,30 +468,12 @@ export class CrossDeviceTabPresenceCoordinator {
           browserName: localDevice.browserName,
           browserVersion: localDevice.browserVersion
         },
-        uid: '',
         personalServer: config
       };
     }
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
-      return undefined;
-    }
-    const identity: HuaweiAccountSyncIdentity | undefined = await this.authService.getCurrentIdentity();
-    if (identity === undefined || identity.uid.trim().length === 0) {
-      return undefined;
-    }
-    const uid = identity.uid.trim();
-    return {
-      kind: 'aira_cloud',
-      preferenceScope: uid,
-      device: localDevice,
-      uid: uid
-    };
+    return undefined;
   }
 
-  private isActiveProState(state: AiraMembershipState, uid: string): boolean {
-    return state.userId.trim() === uid && state.plan === 'pro' &&
-      (state.planExpiresAt === 0 || state.planExpiresAt > Date.now());
-  }
 }
 
 export const sharedCrossDeviceTabPresenceCoordinator: CrossDeviceTabPresenceCoordinator =

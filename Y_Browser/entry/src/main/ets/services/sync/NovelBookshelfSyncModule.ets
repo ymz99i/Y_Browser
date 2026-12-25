@@ -21,7 +21,6 @@ import {
 } from '../../data/sync/NovelBookshelfSyncStateStore';
 import { HuaweiSpaceNovelBookshelfSyncStore } from '../../data/sync/HuaweiSpaceNovelBookshelfSyncStore';
 import { WebdavNovelBookshelfSyncStore } from '../../data/sync/WebdavNovelBookshelfSyncStore';
-import { AiraCloudNovelBookshelfRemoteStore } from './AiraCloudNovelBookshelfRemoteStore';
 import {
   NovelBookshelfSyncMergeIntent,
   NovelBookshelfSyncMergeResult,
@@ -78,7 +77,7 @@ export class NovelBookshelfSyncModule {
       if (remoteKind === 'self_hosted') {
         return AIRA_PERSONAL_SERVER_INSTANCE_SERVICE.createNovelBookshelfStore(settings);
       }
-      return new AiraCloudNovelBookshelfRemoteStore(settings.huaweiCloud.uid);
+      throw new Error('This provider is unavailable.');
     });
   }
 

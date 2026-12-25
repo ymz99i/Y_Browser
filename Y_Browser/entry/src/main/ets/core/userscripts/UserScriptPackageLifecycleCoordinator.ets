@@ -1,9 +1,7 @@
-import { AIRA_FEATURE_USERSCRIPT_INSTALL } from '../../common/constants/MembershipFeatureKeys';
 import { EntitlementDecision } from '../../common/models/MembershipModels';
 import { UserScriptRepository } from '../../data/userscripts/UserScriptRepository';
 import { UserScriptRuntimeStateRepository } from '../../data/userscripts/UserScriptRuntimeStateRepository';
 import { UserScriptValueStateStore } from '../../data/userscripts/UserScriptValueStateStore';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import {
   cloneUserScriptPackageCandidate,
   createInstalledUserScriptState,
@@ -162,7 +160,6 @@ export class UserScriptPackageLifecycleCoordinator {
   private repository: UserScriptRepository;
   private valueStore: UserScriptValueStateStore;
   private runtimeStateRepository?: UserScriptRuntimeStateRepository;
-  private membershipFeature: MembershipFeature;
   private sourceFetchService: UserScriptSourceFetchService;
   private parser: UserScriptMetadataParserService;
   private dependencyFetchService: UserScriptDependencyFetchService;
@@ -175,7 +172,6 @@ export class UserScriptPackageLifecycleCoordinator {
     repository: UserScriptRepository,
     valueStore: UserScriptValueStateStore,
     runtimeStateRepository: UserScriptRuntimeStateRepository | undefined,
-    membershipFeature: MembershipFeature,
     sourceFetchService: UserScriptSourceFetchService = new UserScriptSourceFetchService(),
     parser: UserScriptMetadataParserService = new UserScriptMetadataParserService(),
     dependencyFetchService: UserScriptDependencyFetchService = new UserScriptDependencyFetchService(sourceFetchService),
@@ -190,7 +186,6 @@ export class UserScriptPackageLifecycleCoordinator {
     this.repository = repository;
     this.valueStore = valueStore;
     this.runtimeStateRepository = runtimeStateRepository;
-    this.membershipFeature = membershipFeature;
     this.sourceFetchService = sourceFetchService;
     this.parser = parser;
     this.dependencyFetchService = dependencyFetchService;
@@ -227,15 +222,6 @@ export class UserScriptPackageLifecycleCoordinator {
     }
     const candidate = parsed.candidate;
     const existing = this.identityService.findDuplicateScript(candidate, this.repository.listScripts());
-    if (existing === undefined) {
-      const decision = await this.membershipFeature.canUse(
-        AIRA_FEATURE_USERSCRIPT_INSTALL,
-        this.buildEntitlementContext(entitlementContext)
-      );
-      if (!decision.allowed) {
-        return this.denied(decision, candidate, parsed.warnings);
-      }
-    }
     const dependencies: UserScriptMaterializedDependencies = {
       requireSources: Array.isArray(state.dependencies.requireSources)
         ? state.dependencies.requireSources.slice()
@@ -261,9 +247,6 @@ export class UserScriptPackageLifecycleCoordinator {
     nextState = setInstalledUserScriptEnabled(nextState, shouldEnable, restoredAt);
     await this.saveExecutableInstalledState(nextState);
     await this.clearRuntimeDiagnostics(nextState.id);
-    if (existing === undefined) {
-      await this.membershipFeature.recordUsage(AIRA_FEATURE_USERSCRIPT_INSTALL);
-    }
     return {
       status: existing === undefined ? 'installed' : 'updated',
       scriptId: nextState.id,
@@ -535,15 +518,6 @@ export class UserScriptPackageLifecycleCoordinator {
     if (!this.canWriteDevicePreference(entitlementContext)) {
       return this.fail(resolveAppResourceText($r('app.string.user_script_session_readonly')), warnings);
     }
-    if (existing === undefined) {
-      const decision = await this.membershipFeature.canUse(
-        AIRA_FEATURE_USERSCRIPT_INSTALL,
-        this.buildEntitlementContext(entitlementContext)
-      );
-      if (!decision.allowed) {
-        return this.denied(decision, candidate, warnings);
-      }
-    }
     // An overwrite must not silently drop the remote update addresses: a local copy or a
     // marketplace re-install of a script that was first installed from a URL keeps future
     // update checks working when the new copy omits @updateURL/@downloadURL.
@@ -570,9 +544,6 @@ export class UserScriptPackageLifecycleCoordinator {
     await this.saveExecutableInstalledState(nextState, existing);
     if (existing !== undefined) {
       await this.clearRuntimeDiagnostics(nextState.id);
-    }
-    if (existing === undefined) {
-      await this.membershipFeature.recordUsage(AIRA_FEATURE_USERSCRIPT_INSTALL);
     }
     const status: 'installed' | 'updated' = existing === undefined ? 'installed' : 'updated';
     return {
@@ -703,21 +674,6 @@ export class UserScriptPackageLifecycleCoordinator {
     return {
       scriptId: record.id,
       scriptName: record.name
-    };
-  }
-
-  private denied(
-    decision: EntitlementDecision,
-    candidate: UserScriptPackageCandidate,
-    warnings: string[]
-  ): UserScriptPackageDeniedResult {
-    return {
-      status: 'denied',
-      scriptId: '',
-      scriptName: candidate.name,
-      warnings: warnings,
-      errorMessage: decision.message,
-      entitlementDecision: decision
     };
   }
 

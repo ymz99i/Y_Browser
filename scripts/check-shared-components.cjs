@@ -31,22 +31,5 @@ function checkVendoredDesign(root) {
 if (require.main === module) {
   const project = path.resolve(__dirname, '../Y_Browser');
   checkVendoredDesign(project);
-  const membership = require(path.join(project, 'membership/tools/check-integration.cjs'));
-  if (process.platform === 'win32' && !process.env.DEVECO_APP) {
-    // The pinned checker expects the macOS Contents/sdk layout.
-    const studio = process.env.DEVECO_STUDIO_HOME || path.resolve(path.dirname(process.execPath), '../..');
-    const temp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'browser-sdk-'));
-    const link = path.join(temp, 'Contents');
-    fs.symlinkSync(studio, link, 'junction');
-    try {
-      process.env.DEVECO_APP = temp;
-      membership.check(project);
-    } finally {
-      fs.unlinkSync(link);
-      fs.rmdirSync(temp);
-    }
-  } else {
-    membership.check(project);
-  }
 }
 module.exports = { checkVendoredDesign };

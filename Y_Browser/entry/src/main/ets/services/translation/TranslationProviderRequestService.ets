@@ -14,7 +14,6 @@ import {
   TranslationProviderError,
   TranslationProviderFailureClassifierService
 } from './TranslationProviderFailureClassifierService';
-import { AiraSystemTranslationFunctionService } from './AiraSystemTranslationFunctionService';
 import {
   TranslationActiveRequestRegistry,
   TranslationRequestHandle
@@ -214,7 +213,6 @@ export class TranslationProviderRequestService {
   private failureClassifier: TranslationProviderFailureClassifierService =
     new TranslationProviderFailureClassifierService();
   private cryptoService: TranslationProviderCryptoService = new TranslationProviderCryptoService();
-  private airaSystemService: AiraSystemTranslationFunctionService = new AiraSystemTranslationFunctionService();
   private activeRequests: TranslationActiveRequestRegistry = new TranslationActiveRequestRegistry();
 
   /**
@@ -238,7 +236,7 @@ export class TranslationProviderRequestService {
     }
 
     if (provider.templateId === 'aira_system') {
-      return this.airaSystemService.translateBatch(items, sourceLanguage, targetLanguage);
+      throw new Error('This provider is unavailable.');
     }
     if (provider.templateId === 'google_web' || provider.templateId === 'yandex_web') {
       return this.translateItemsSeparately(provider, items, sourceLanguage, targetLanguage);

@@ -822,9 +822,6 @@ export class CustomHomepageBridgeCoordinator {
       case 'sync':
         routeCoordinator.openSyncSettingsPage();
         return true;
-      case 'aira_pro':
-        routeCoordinator.openAiraProPage();
-        return true;
       case 'search_settings':
         routeCoordinator.openSearchSettingsPage();
         return true;

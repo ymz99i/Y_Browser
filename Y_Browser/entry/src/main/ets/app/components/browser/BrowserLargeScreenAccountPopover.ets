@@ -24,7 +24,6 @@ import {
   sharedAiraSyncConfigStore,
   sharedActivityRepository,
   sharedHuaweiAccountMutationCoordinator,
-  sharedMembershipFeature,
   sharedPreferencesRepository
 } from '../../bootstrap/BrowserAppRuntime';
 import { SettingsNavigationCoordinator } from '../../router/SettingsNavigationCoordinator';
@@ -118,7 +117,6 @@ export struct BrowserLargeScreenAccountPopover {
   private coordinator: BrowserLargeScreenAccountPopoverCoordinator =
     new BrowserLargeScreenAccountPopoverCoordinator(
       sharedAiraSyncConfigStore,
-      sharedMembershipFeature,
       sharedActivityRepository,
       sharedHuaweiAccountMutationCoordinator,
       this.accountHost

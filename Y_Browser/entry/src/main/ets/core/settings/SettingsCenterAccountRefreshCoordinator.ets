@@ -1,3 +1,4 @@
+import { buildDefaultMembershipState } from '../../common/models/MembershipModels';
 import {
   AiraSyncSettings,
   resolveAiraHuaweiAccountIdentity
@@ -6,9 +7,7 @@ import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDist
 import { BrowserDataBoundaryInput } from '../../common/models/BrowserModels';
 import { AiraMembershipState } from '../../common/models/MembershipModels';
 import { LocalUserAvatarService } from '../../services/settings/LocalUserAvatarService';
-import { MEMBERSHIP_REFRESH_ACCOUNT_VISIBLE_FRESH_MS } from '../../services/membership/MembershipRefreshPolicyService';
 import { AiraSyncConfigStore } from '../../services/sync/AiraSyncConfigStore';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { HuaweiAccountMutationCoordinator } from '../account/HuaweiAccountMutationCoordinator';
 import {
   SettingsAccountCardState,
@@ -27,7 +26,6 @@ export interface SettingsCenterAccountRefreshClock {
 }
 
 export interface SettingsCenterAccountRefreshCoordinatorOptions {
-  membershipFeature: MembershipFeature;
   syncConfigStore: AiraSyncConfigStore;
   accountMutationCoordinator: HuaweiAccountMutationCoordinator;
   localUserAvatarService?: LocalUserAvatarService;
@@ -54,7 +52,6 @@ class DefaultSettingsCenterAccountRefreshClock implements SettingsCenterAccountR
 }
 
 export class SettingsCenterAccountRefreshCoordinator {
-  private membershipFeature: MembershipFeature;
   private syncConfigStore: AiraSyncConfigStore;
   private accountMutationCoordinator: HuaweiAccountMutationCoordinator;
   private localUserAvatarService: LocalUserAvatarService;
@@ -71,7 +68,6 @@ export class SettingsCenterAccountRefreshCoordinator {
   private lastSnapshotSignature: string = '';
 
   constructor(options: SettingsCenterAccountRefreshCoordinatorOptions) {
-    this.membershipFeature = options.membershipFeature;
     this.syncConfigStore = options.syncConfigStore;
     this.accountMutationCoordinator = options.accountMutationCoordinator;
     this.localUserAvatarService = options.localUserAvatarService ?? new LocalUserAvatarService();
@@ -190,9 +186,6 @@ export class SettingsCenterAccountRefreshCoordinator {
       privacyMode: privacyMode
     };
     await this.accountMutationCoordinator.refreshAiraAccountProfile(boundaryInput);
-    await this.membershipFeature.refreshStateForBoundary(boundaryInput, {
-      minFreshMs: MEMBERSHIP_REFRESH_ACCOUNT_VISIBLE_FRESH_MS
-    });
   }
 
   private buildSnapshot(
@@ -200,7 +193,7 @@ export class SettingsCenterAccountRefreshCoordinator {
     privacyMode: string,
     avatarUri: string
   ): SettingsCenterAccountRefreshSnapshot {
-    const membershipState = this.membershipFeature.getState();
+    const membershipState = buildDefaultMembershipState();
     return {
       accountCard: this.viewModel.buildMembershipState(
         membershipState,

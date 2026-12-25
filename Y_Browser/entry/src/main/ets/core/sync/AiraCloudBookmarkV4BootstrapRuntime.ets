@@ -1,3 +1,4 @@
+import { buildDefaultMembershipState } from '../../common/models/MembershipModels';
 import { common } from '@kit.AbilityKit';
 import { AiraSyncSettings } from '../../common/models/AiraSyncModels';
 import { AiraMembershipState } from '../../common/models/MembershipModels';
@@ -7,7 +8,6 @@ import { resolveAppResourceText } from '../resources/AppResourceText';
 import { LocalBackupSelection } from '../../features/backup/LocalBackupModels';
 import { LocalBackupCoordinator } from '../backup/LocalBackupCoordinator';
 import { AiraCloudBookmarkV4BootstrapStateStore } from '../../data/sync/AiraCloudBookmarkV4BootstrapStateStore';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { SyncService } from '../../services/sync/SyncService';
 import { AiraCloudBookmarkV4BootstrapCoordinator } from './AiraCloudBookmarkV4BootstrapCoordinator';
 import { AiraCloudBookmarkV4BootstrapPolicyService } from './AiraCloudBookmarkV4BootstrapPolicyService';
@@ -35,7 +35,6 @@ const AIRA_CLOUD_V4_BOOKMARK_BACKUP_BOUNDARY: BrowserBoundaryRouteState = {
 
 export class AiraCloudBookmarkV4BootstrapRuntime {
   private readonly syncService: SyncService;
-  private readonly membershipFeature: MembershipFeature;
   private readonly stateStore: AiraCloudBookmarkV4BootstrapStateStore;
   private readonly coordinator: AiraCloudBookmarkV4BootstrapCoordinator;
   private readonly localBackupCoordinator: LocalBackupCoordinator;
@@ -51,13 +50,11 @@ export class AiraCloudBookmarkV4BootstrapRuntime {
 
   constructor(
     syncService: SyncService,
-    membershipFeature: MembershipFeature,
     stateStore: AiraCloudBookmarkV4BootstrapStateStore,
     coordinator: AiraCloudBookmarkV4BootstrapCoordinator,
     localBackupCoordinator: LocalBackupCoordinator
   ) {
     this.syncService = syncService;
-    this.membershipFeature = membershipFeature;
     this.stateStore = stateStore;
     this.coordinator = coordinator;
     this.localBackupCoordinator = localBackupCoordinator;
@@ -93,7 +90,7 @@ export class AiraCloudBookmarkV4BootstrapRuntime {
       return false;
     }
     const settings = this.syncService.getAiraSyncSettings();
-    const membership = this.membershipFeature.getState();
+    const membership = buildDefaultMembershipState();
     const decision = this.policy.evaluate(settings, membership, this.record);
     if (!this.initialized && this.isPotentialLegacyCandidate(settings, membership)) {
       return false;
@@ -164,7 +161,7 @@ export class AiraCloudBookmarkV4BootstrapRuntime {
 
   private async reconcileNow(): Promise<void> {
     const settings = await this.syncService.initializeAiraSyncSettings();
-    const membership = await this.membershipFeature.loadState();
+    const membership = buildDefaultMembershipState();
     const uid = settings.huaweiCloud.uid.trim();
     this.record = uid.length > 0 ? await this.stateStore.load(uid) : undefined;
     let decision = this.policy.evaluate(settings, membership, this.record);

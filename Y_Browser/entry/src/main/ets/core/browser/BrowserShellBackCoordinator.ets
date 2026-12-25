@@ -19,10 +19,7 @@ export type BrowserShellBackAction =
   'close_user_script_install_sheet' |
   'dismiss_user_script_page_actions' |
   'dismiss_wifi_qr_result' |
-  'dismiss_feature_gate' |
-  'dismiss_new_user_gift' |
   'dismiss_bottom_toolbar_guide' |
-  'dismiss_community_update' |
   'handle_home_shortcut_selection_back' |
   'close_desktop_login_sheet' |
   'close_system_sheet' |
@@ -144,17 +141,8 @@ export class BrowserShellBackCoordinator {
     if (target.surfaceId === 'wifi_qr_result') {
       return 'dismiss_wifi_qr_result';
     }
-    if (target.surfaceId === 'feature_gate') {
-      return 'dismiss_feature_gate';
-    }
-    if (target.surfaceId === 'new_user_gift') {
-      return 'dismiss_new_user_gift';
-    }
     if (target.surfaceId === 'bottom_toolbar_guide') {
       return 'dismiss_bottom_toolbar_guide';
-    }
-    if (target.surfaceId === 'community_update') {
-      return 'dismiss_community_update';
     }
     return 'pass_through';
   }

@@ -1,4 +1,3 @@
-import { AIRA_FEATURE_CLOUD_SYNC } from '../../common/constants/MembershipFeatureKeys';
 import {
   AiraBookmarkMergeSyncResult,
   AiraBookmarkSyncFailure,
@@ -7,7 +6,6 @@ import {
   AiraSyncSettings,
   AiraSyncStatusSummary
 } from '../../common/models/AiraSyncModels';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { SyncService } from '../../services/sync/SyncService';
 import { SyncRemoteStatusCoordinator } from './SyncRemoteStatusCoordinator';
 
@@ -29,16 +27,13 @@ export type SyncBookmarkDomainRunIntent = 'enabled-domain' | 'configured-provide
 
 export class SyncBookmarkDomain {
   private syncService: SyncService;
-  private membershipFeature: MembershipFeature;
   private remoteStatusCoordinator: SyncRemoteStatusCoordinator;
 
   constructor(
     syncService: SyncService,
-    membershipFeature: MembershipFeature,
     remoteStatusCoordinator: SyncRemoteStatusCoordinator
   ) {
     this.syncService = syncService;
-    this.membershipFeature = membershipFeature;
     this.remoteStatusCoordinator = remoteStatusCoordinator;
   }
 
@@ -69,10 +64,6 @@ export class SyncBookmarkDomain {
           },
           result: result
         };
-      }
-      if (remoteKind === 'aira_cloud' && this.shouldRecordCloudUsage(result, automatic)) {
-        await this.membershipFeature.recordUsage(AIRA_FEATURE_CLOUD_SYNC).catch((_error: Error): void => {
-        });
       }
       return {
         type: 'completed',

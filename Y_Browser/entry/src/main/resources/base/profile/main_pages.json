@@ -68,8 +68,6 @@
     "app/pages/SecureDnsProfileEditPage",
     "app/pages/AppIconSettingsPage",
     "app/pages/ThemePaletteSettingsPage",
-    "app/pages/HuaweiAccountInfoPage",
-    "app/pages/AiraProPage",
     "app/pages/SettingsSitePermissionDefaultPage",
     "app/pages/SyncSettingsPage",
     "app/pages/LocalBackupPage",

@@ -1,7 +1,3 @@
-import {
-  AIRA_FEATURE_CLOUD_SYNC,
-  AIRA_FEATURE_WEBDAV_SYNC
-} from '../../common/constants/MembershipFeatureKeys';
 import { EntitlementDecision } from '../../common/models/MembershipModels';
 import {
   AiraBookmarkMergeSyncResult,
@@ -15,7 +11,6 @@ import {
   isAiraBookmarkProviderTransition,
   resolveAiraPersonalServerConfig
 } from '../../common/models/AiraSyncModels';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { AiraBookmarkTargetMergeIntent, SyncService } from '../../services/sync/SyncService';
 import { PersonalizationSyncService } from '../../services/sync/PersonalizationSyncService';
 import { SyncExperienceProviderActivation } from './SyncExperienceProviderActivation';
@@ -75,20 +70,17 @@ export type SyncWebdavConfigurationParams = SyncActivationWebdavSaveParams;
 export class SyncExperienceProviderOperations {
   private syncService: SyncService;
   private personalizationSyncService: PersonalizationSyncService;
-  private membershipFeature: MembershipFeature;
   private activation: SyncExperienceProviderActivation;
   private automaticRuntime: SyncExperienceAutomaticRuntime;
 
   constructor(
     syncService: SyncService,
     personalizationSyncService: PersonalizationSyncService,
-    membershipFeature: MembershipFeature,
     activation: SyncExperienceProviderActivation,
     automaticRuntime: SyncExperienceAutomaticRuntime
   ) {
     this.syncService = syncService;
     this.personalizationSyncService = personalizationSyncService;
-    this.membershipFeature = membershipFeature;
     this.activation = activation;
     this.automaticRuntime = automaticRuntime;
   }
@@ -257,13 +249,6 @@ export class SyncExperienceProviderOperations {
       }
       if (statusPending) {
         messages.push('同步方式已更改，请重新打开同步页面确认状态。');
-      }
-      if (remoteKind === 'aira_cloud') {
-        try {
-          await this.membershipFeature.recordUsage(AIRA_FEATURE_CLOUD_SYNC);
-        } catch (_error) {
-          // Usage accounting does not change the committed provider.
-        }
       }
       if (bookmarkResult !== undefined && bookmarkResult.summary.length > 0) {
         messages.push(bookmarkResult.summary);
@@ -448,20 +433,6 @@ export class SyncExperienceProviderOperations {
     if (activeWebdav && role === 'additional_backup') {
       return { type: 'failed', title: 'WebDAV', message: '当前同步方式已经是 WebDAV，无需再设额外备份。' };
     }
-    if (role === 'active') {
-      const decision = await this.membershipFeature.canUse(AIRA_FEATURE_WEBDAV_SYNC, {
-        dataScope: 'profile_persistent',
-        privacyMode: 'regular'
-      });
-      if (!decision.allowed) {
-        return {
-          type: 'failed',
-          title: decision.title.length > 0 ? decision.title : '启用 WebDAV 同步',
-          message: decision.message,
-          membershipDecision: decision
-        };
-      }
-    }
     if (activeWebdav && !sourceChanged && !credentialsChanged) {
       return {
         type: 'activation-completed',
@@ -639,29 +610,7 @@ export class SyncExperienceProviderOperations {
     remoteKind: AiraSyncProviderKind,
     title: string
   ): Promise<SyncExperienceProviderOutcome | undefined> {
-    const distributionOutcome = this.checkDistributionAccess(remoteKind, title);
-    if (distributionOutcome !== undefined) {
-      return distributionOutcome;
-    }
-    if (remoteKind !== 'aira_cloud') {
-      return undefined;
-    }
-    const decision = await this.membershipFeature.canUse(AIRA_FEATURE_CLOUD_SYNC, {
-      dataScope: 'profile_persistent',
-      privacyMode: 'regular',
-      loggedIn: this.syncService.getAiraSyncSettings().huaweiCloud.uid.trim().length > 0
-    });
-    if (decision.allowed) {
-      return undefined;
-    }
-    return {
-      type: 'membership-required',
-      remoteKind: remoteKind,
-      providerLabel: this.resolveProviderLabel(remoteKind),
-      title: decision.title.length > 0 ? decision.title : title,
-      message: decision.message,
-      membershipDecision: decision
-    };
+    return this.checkDistributionAccess(remoteKind, title);
   }
 
   private checkDistributionAccess(

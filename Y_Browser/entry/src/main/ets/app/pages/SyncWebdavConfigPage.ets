@@ -657,35 +657,6 @@ struct SyncWebdavConfigPage {
       });
   }
 
-  private showMembershipDialog(title: ResourceStr, decision: EntitlementDecision): void {
-    if (decision.primaryAction === 'login') {
-      this.showHuaweiLoginPanel = true;
-      return;
-    }
-    const primaryLabel: ResourceStr = decision.primaryAction === 'open_pro'
-      ? $r('app.string.settings_sync_view_pro')
-      : $r('app.string.settings_sync_view_benefits');
-    showCenteredAlertDialog({
-      title: decision.title.length > 0 ? decision.title : title,
-      message: decision.message,
-      autoCancel: true,
-      primaryButton: {
-        value: localizeSettingsCopy('稍后'),
-        action: () => {}
-      },
-      secondaryButton: {
-        value: primaryLabel,
-        action: () => {
-          this.navigationCoordinator.openAiraPro({
-            dataScope: 'profile_persistent',
-            privacyMode: 'regular',
-            boundarySource: 'sync_webdav_config'
-          });
-        }
-      }
-    });
-  }
-
   private handleHuaweiLoginPanelResult(
     error: BusinessError | undefined,
     response: loginComponentManager.HuaweiIDCredential
@@ -752,10 +723,6 @@ struct SyncWebdavConfigPage {
       return;
     }
     if (outcome.type === 'failed') {
-      if (outcome.membershipDecision !== undefined) {
-        this.showMembershipDialog(outcome.title, outcome.membershipDecision);
-        return;
-      }
       this.showSyncFailureDialog(outcome.title, 'WebDAV', new Error(outcome.message));
       return;
     }
@@ -772,10 +739,6 @@ struct SyncWebdavConfigPage {
       return;
     }
     this.completeSyncProgressDialog();
-    if (outcome.type === 'membership-required' && outcome.membershipDecision !== undefined) {
-      this.showMembershipDialog(outcome.title, outcome.membershipDecision);
-      return;
-    }
     if (outcome.type === 'blocked' && outcome.requiresBookmarkResolution === true) {
       if (outcome.remoteKind === undefined) {
         this.showDialog(outcome.title, outcome.message);

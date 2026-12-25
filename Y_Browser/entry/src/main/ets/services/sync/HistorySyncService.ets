@@ -20,13 +20,8 @@ import { AiraSyncConfigStore } from './AiraSyncConfigStore';
 import { sharedSyncRecoveryJournal, SyncRecoveryTask } from './SyncRecoveryJournal';
 import {
   AiraCloudHistoryRemoteStore,
-  createAiraCloudHistoryRemoteStore,
   HistorySyncRemoteError
 } from './AiraCloudHistoryRemoteStore';
-import {
-  HuaweiSpaceHistorySyncIdentity,
-  HuaweiSpaceHistorySyncRunner
-} from './HuaweiSpaceHistorySyncRunner';
 import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDistributionCapabilityOwner';
 import { AIRA_PERSONAL_SERVER_INSTANCE_SERVICE } from './AiraPersonalServerInstanceService';
 import { AiraSyncJankProbe } from '../../common/debug/AiraSyncJankProbe';
@@ -54,7 +49,6 @@ export interface HistorySyncIdentity {
   provider: HistorySyncProviderKind;
 }
 
-export type HistorySyncRemoteStoreFactory = (uid: string) => AiraCloudHistoryRemoteStore;
 export type HistorySyncProjectionRefreshHandler = () => Promise<void>;
 export type HistorySyncProviderResolver = () => HistorySyncProviderKind | undefined;
 export type HistorySyncProviderRunMode = 'ordinary' | 'source_transition' | 'target_transition';
@@ -77,8 +71,6 @@ export function resolveHistorySyncProviderKind(
 export class HistorySyncService {
   private database: BrowserDatabase;
   private syncConfigStore: AiraSyncConfigStore;
-  private remoteStoreFactory: HistorySyncRemoteStoreFactory;
-  private huaweiSpaceRunner: HuaweiSpaceHistorySyncRunner;
   private providerResolver: HistorySyncProviderResolver;
   private projectionRefreshHandler?: HistorySyncProjectionRefreshHandler;
   private runPromise?: Promise<HistorySyncRunResult>;
@@ -91,16 +83,12 @@ export class HistorySyncService {
   constructor(
     database: BrowserDatabase,
     syncConfigStore: AiraSyncConfigStore,
-    remoteStoreFactory?: HistorySyncRemoteStoreFactory,
     projectionRefreshHandler?: HistorySyncProjectionRefreshHandler,
-    huaweiSpaceRunner?: HuaweiSpaceHistorySyncRunner,
     providerResolver?: HistorySyncProviderResolver
   ) {
     this.database = database;
     this.syncConfigStore = syncConfigStore;
-    this.remoteStoreFactory = remoteStoreFactory ?? createAiraCloudHistoryRemoteStore;
     this.projectionRefreshHandler = projectionRefreshHandler;
-    this.huaweiSpaceRunner = huaweiSpaceRunner ?? new HuaweiSpaceHistorySyncRunner(database);
     this.providerResolver = providerResolver ?? ((): HistorySyncProviderKind | undefined => {
       return resolveHistorySyncProviderKind(this.syncConfigStore.getSettings().remoteKind);
     });
@@ -208,27 +196,6 @@ export class HistorySyncService {
   ): Promise<HistorySyncRunResult> {
     const startedAt = Date.now();
     AiraSyncJankProbe.markExtra('history_run_start', `provider=${identity.provider} mode=${runMode}`);
-    if (identity.provider === 'huawei_space' &&
-      !AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('huawei_space')) {
-      throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('huawei_space'));
-    }
-    if (identity.provider === 'huawei_space') {
-      this.assertRunIdentity(identity, generation);
-      const huaweiIdentity: HuaweiSpaceHistorySyncIdentity = {
-        accountUid: identity.accountUid,
-        clientId: identity.clientId,
-        deviceName: identity.deviceName
-      };
-      const result = await this.huaweiSpaceRunner.run(huaweiIdentity, runMode === 'ordinary', task);
-      this.assertRunIdentity(identity, generation);
-      await this.refreshProjectionIfNeeded(result.appliedChangeCount);
-      AiraSyncJankProbe.endExtra(
-        'history_run',
-        startedAt,
-        `provider=huawei_space applied=${result.appliedChangeCount} uploaded=${result.uploadedMutationCount}`
-      );
-      return result;
-    }
     const cloudResult = await this.runAiraCloud(identity, generation, runMode);
     AiraSyncJankProbe.endExtra(
       'history_run',
@@ -243,7 +210,7 @@ export class HistorySyncService {
     generation: number,
     runMode: HistorySyncProviderRunMode
   ): Promise<HistorySyncRunResult> {
-    if (identity.provider === 'aira_cloud' && !AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
+    if (identity.provider !== 'self_hosted') {
       throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('aira_cloud'));
     }
     const targetTransition = runMode === 'target_transition';
@@ -251,9 +218,7 @@ export class HistorySyncService {
     this.assertRunIdentity(identity, generation);
     await this.database.initialize();
     this.assertRunIdentity(identity, generation);
-    const remoteStore = identity.provider === 'self_hosted'
-      ? AIRA_PERSONAL_SERVER_INSTANCE_SERVICE.createHistoryStore(this.syncConfigStore.getSettings())
-      : this.remoteStoreFactory(identity.accountUid);
+      const remoteStore = AIRA_PERSONAL_SERVER_INSTANCE_SERVICE.createHistoryStore(this.syncConfigStore.getSettings());
     let state = await this.database.getHistorySyncLocalState(identity.accountUid, identity.clientId);
     const hostedEnrollment = targetTransition && identity.provider === 'aira_cloud';
     const enrollmentStartedAt = Date.now();

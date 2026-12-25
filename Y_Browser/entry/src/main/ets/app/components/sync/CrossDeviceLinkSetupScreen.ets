@@ -192,7 +192,7 @@ export struct CrossDeviceLinkSetupScreen {
     }
   };
   private readonly qrScanCoordinator: BrowserQrScanCoordinator =
-    new BrowserQrScanCoordinator(sharedAiraSyncConfigStore, this.qrScanShell);
+    new BrowserQrScanCoordinator(this.qrScanShell);
 
   aboutToAppear(): void {
     this.refresh();
@@ -680,7 +680,6 @@ export struct CrossDeviceLinkSetupScreen {
       return;
     }
     if (!this.huaweiLoginCompleted && !this.preservePendingDesktopLogin) {
-      this.qrScanCoordinator.cancelPendingDesktopLogin();
     }
     this.huaweiLoginCompleted = false;
     this.preservePendingDesktopLogin = false;
@@ -706,15 +705,12 @@ export struct CrossDeviceLinkSetupScreen {
       .then((result): void => {
         if (result.type === 'failed') {
           this.showToast(result.message.length > 0 ? result.message : result.title);
-          this.qrScanCoordinator.cancelPendingDesktopLogin();
           return;
         }
         new SyncSettingsRefreshSignal().bump();
-        this.qrScanCoordinator.resumeDesktopLoginAfterSignIn();
       })
       .catch((): void => {
         this.showToast($r('app.string.settings_pro_sign_in_failed'));
-        this.qrScanCoordinator.cancelPendingDesktopLogin();
       });
   }
 

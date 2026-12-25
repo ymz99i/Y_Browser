@@ -23,7 +23,6 @@ import { SettingsCenterDestination } from './SettingsCenterViewModel';
 import { resolveAppResourceText } from '../resources/AppResourceText';
 import { BrowserThemePaletteService } from '../../services/theme/BrowserThemePaletteService';
 import {
-  APP_ICP_FILING_NUMBER,
   APP_PREVIEW_VERSION_CODE,
   APP_PREVIEW_VERSION_NAME
 } from '../../common/constants/AppVersionInfo';
@@ -39,14 +38,12 @@ import {
   DesktopBookmarkBarVisibilityChoice,
   resolveDesktopBookmarkBarVisibility
 } from '../browser/DesktopBookmarkBarVisibility';
-import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDistributionCapabilityOwner';
 import { AIRA_VIDEO_TAKEOVER_ENABLED } from '../../common/config/BuildVariantFlags';
 
 export type SettingsDetailRowKind = 'static' | 'navigation' | 'option' | 'switch' | 'dropdown';
 export type SettingsDetailRowAction =
   'none' |
   'open_changelog' |
-  'check_community_update' |
   'open_privacy_statement' |
   'open_user_service_agreement_web' |
   'open_pro_membership_service_agreement' |
@@ -54,13 +51,8 @@ export type SettingsDetailRowAction =
   'open_third_party_sdk_and_services' |
   'open_personal_info_and_permissions' |
   'open_icp_filing_query' |
-  'open_community_source_repository' |
-  'open_community_license' |
   'open_third_party_notices' |
-  'open_community_security_policy' |
-  'copy_support_qq_group' |
   'export_http_diagnostics' |
-  'open_community_telegram' |
   'open_app_review_page' |
   'open_search_settings' |
   'open_password_settings' |
@@ -1108,25 +1100,9 @@ export class SettingsDetailViewModel {
     const supportRows: SettingsDetailRowState[] = [
       this.navigationRow('changelog', '更新日志', '', '', 'open_changelog')
     ];
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity()) {
-      supportRows.push(
-        this.navigationRow('check_update', '检查更新', '', '', 'check_community_update')
-      );
-    }
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      supportRows.push(
-        this.navigationRow('app_review', '好评鼓励', '', '', 'open_app_review_page')
-      );
-    }
     supportRows.push(
       this.navigationRow('http_diagnostics', '导出网络诊断日志', '', '', 'export_http_diagnostics'),
-      this.navigationRow('qq_group', '交流QQ群', '1049806927', '', 'copy_support_qq_group')
     );
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity()) {
-      supportRows.push(
-        this.navigationRow('telegram_group', '交流Telegram群', 'Telegram', '', 'open_community_telegram')
-      );
-    }
     const groups: SettingsDetailGroupState[] = [
       {
         id: 'identity',
@@ -1143,108 +1119,14 @@ export class SettingsDetailViewModel {
         rows: supportRows
       }
     ];
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity()) {
-      groups.push({
-        id: 'open_source',
-        title: $r('app.string.settings_about_open_source'),
-        rows: [
-          this.navigationRow(
-            'source_repository',
-            '源代码仓库',
-            'GitHub',
-            '',
-            'open_community_source_repository'
-          ),
-          this.navigationRow(
-            'open_source_license',
-            '开源许可',
-            'GPL-3.0-only',
-            '',
-            'open_community_license'
-          ),
-          this.navigationRow(
-            'third_party_notices',
-            '第三方开源许可',
-            '',
-            '',
-            'open_third_party_notices'
-          ),
-          this.navigationRow(
-            'security_policy',
-            '安全问题反馈',
-            '',
-            '',
-            'open_community_security_policy'
-          )
-        ],
-        footerText: 'Aira 源代码按 GPL-3.0-only 发布；第三方组件和品牌资产按各自许可使用。'
-      });
-    } else {
-      const legalRows: SettingsDetailRowState[] = [
-        this.navigationRow(
-          'user_agreement',
-          '用户服务协议',
-          '',
-          '',
-          'open_user_service_agreement_web'
-        ),
-        this.navigationRow(
-          'privacy_statement',
-          '隐私声明',
-          '',
-          '',
-          'open_privacy_statement'
-        ),
-        this.navigationRow(
-          'pro_membership_service_agreement',
-          'Aira Pro会员服务协议',
-          '',
-          '',
-          'open_pro_membership_service_agreement'
-        ),
-        this.navigationRow(
-          'pro_auto_renewal_service_agreement',
-          'Aira Pro自动续费服务协议',
-          '',
-          '',
-          'open_pro_auto_renewal_service_agreement'
-        ),
-        this.navigationRow(
-          'third_party_sdk_and_services',
-          '第三方SDK及第三方服务清单',
-          '',
-          '',
-          'open_third_party_sdk_and_services'
-        ),
-        this.navigationRow(
-          'third_party_notices',
-          '第三方开源许可',
-          '',
-          '',
-          'open_third_party_notices'
-        ),
-        this.navigationRow(
-          'personal_info_and_permissions',
-          '个人信息收集与权限使用清单',
-          '',
-          '',
-          'open_personal_info_and_permissions'
-        ),
-        this.navigationRow(
-          'icp_filing',
-          '备案号',
-          APP_ICP_FILING_NUMBER,
-          '',
-          'open_icp_filing_query'
-        )
-      ];
-      groups.push({
-        id: 'legal_compliance',
-        title: $r('app.string.settings_about_legal'),
-        rows: legalRows,
-        footerText: '相关协议和清单由 Aira 官方公开网页提供。'
-      });
-    }
+    groups.push({
+      id: 'open_source',
+      title: $r('app.string.settings_about_open_source'),
+      rows: [
+        this.navigationRow('third_party_notices', '第三方开源许可', '', '', 'open_third_party_notices')
+      ],
+      footerText: 'Aira 源代码按 GPL-3.0-only 发布；第三方组件和品牌资产按各自许可使用。'
+    });
     return {
       id: 'about',
       title: $r('app.string.settings_about'),

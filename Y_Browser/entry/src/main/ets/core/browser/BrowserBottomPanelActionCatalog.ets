@@ -14,7 +14,6 @@ export type BrowserBottomPanelActionId =
   'appProxySettings' |
   'home' |
   'share' |
-  'sendToDesktop' |
   'print' |
   'copyLink' |
   'addToDesktop' |
@@ -133,8 +132,6 @@ export class BrowserBottomPanelActionCatalog {
         return 'browser.shortcut.home';
       case 'share':
         return 'browser.toolbar.sharePage';
-      case 'sendToDesktop':
-        return 'browser.toolbar.sendToDesktop';
       case 'print':
         return 'browser.toolbar.printPage';
       case 'copyLink':
@@ -232,7 +229,6 @@ export class BrowserBottomPanelActionCatalog {
       { id: 'bookmark', customizable: true, surfaces: ['web', 'reader'] },
       { id: 'scanQr', customizable: true, surfaces: ['web', 'home'] },
       { id: 'share', customizable: true, surfaces: ['web', 'offline', 'reader'] },
-      { id: 'sendToDesktop', customizable: true, surfaces: ['web'] },
       { id: 'print', customizable: true, surfaces: ['web'] },
       { id: 'userAgent', customizable: true, surfaces: ['web'] },
       { id: 'textZoom', customizable: true, surfaces: ['web'] },

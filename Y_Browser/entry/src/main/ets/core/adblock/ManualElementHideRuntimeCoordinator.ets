@@ -5,8 +5,6 @@ import {
   ManualElementHideSelectionState,
   ManualElementHideService
 } from '../../services/adblock/ManualElementHideService';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
-import { AIRA_FEATURE_MANUAL_ELEMENT_HIDE } from '../../common/constants/MembershipFeatureKeys';
 import { BrowserRuntimeLifecyclePort } from '../../services/web/BrowserRuntimeLifecyclePort';
 import { BrowserPrivacyEffectPolicyService } from '../../services/privacy/BrowserPrivacyEffectPolicyService';
 import { normalizeNavigationTarget } from '../browser/AddressDisplayFormatter';
@@ -14,7 +12,6 @@ import { BrowserAdBlockCoordinator } from '../browser/BrowserAdBlockCoordinator'
 import { BrowserProfileBoundaryService } from '../browser/BrowserProfileBoundaryService';
 import { BrowserSiteControlsRuntimeCoordinator } from '../browser/BrowserSiteControlsRuntimeCoordinator';
 import { BrowserTabScopedEventContextCoordinator } from '../browser/BrowserTabScopedEventContextCoordinator';
-import { FeatureGateCoordinator } from '../membership/FeatureGateCoordinator';
 import { resolveAppResourceText } from '../resources/AppResourceText';
 
 export interface ManualElementHideRuntimeApplyContext {
@@ -83,8 +80,6 @@ export class ManualElementHideRuntimeCoordinator {
   private runtimeLifecyclePort: BrowserRuntimeLifecyclePort;
   private adBlockCoordinator: BrowserAdBlockCoordinator;
   private tabScopedEventContextCoordinator: BrowserTabScopedEventContextCoordinator;
-  private membershipFeature: MembershipFeature;
-  private featureGateCoordinator: FeatureGateCoordinator;
   private siteControlsRuntimeCoordinator: BrowserSiteControlsRuntimeCoordinator;
   private shell: ManualElementHideRuntimeShell;
   private privacyEffectPolicy: BrowserPrivacyEffectPolicyService;
@@ -107,8 +102,6 @@ export class ManualElementHideRuntimeCoordinator {
     runtimeLifecyclePort: BrowserRuntimeLifecyclePort,
     adBlockCoordinator: BrowserAdBlockCoordinator,
     tabScopedEventContextCoordinator: BrowserTabScopedEventContextCoordinator,
-    membershipFeature: MembershipFeature,
-    featureGateCoordinator: FeatureGateCoordinator,
     siteControlsRuntimeCoordinator: BrowserSiteControlsRuntimeCoordinator,
     shell: ManualElementHideRuntimeShell,
     privacyEffectPolicy: BrowserPrivacyEffectPolicyService = new BrowserPrivacyEffectPolicyService(),
@@ -118,8 +111,6 @@ export class ManualElementHideRuntimeCoordinator {
     this.runtimeLifecyclePort = runtimeLifecyclePort;
     this.adBlockCoordinator = adBlockCoordinator;
     this.tabScopedEventContextCoordinator = tabScopedEventContextCoordinator;
-    this.membershipFeature = membershipFeature;
-    this.featureGateCoordinator = featureGateCoordinator;
     this.siteControlsRuntimeCoordinator = siteControlsRuntimeCoordinator;
     this.shell = shell;
     this.privacyEffectPolicy = privacyEffectPolicy;
@@ -306,17 +297,6 @@ export class ManualElementHideRuntimeCoordinator {
       this.shell.showToast(resolveAppResourceText($r('app.string.element_hide_page_unsupported')));
       return;
     }
-    const currentUsage = this.manualElementHideService.getTotalRuleCount();
-    const decision = await this.membershipFeature.canUse(AIRA_FEATURE_MANUAL_ELEMENT_HIDE, {
-      dataScope: this.tabScopedEventContextCoordinator.resolveDataScope(initialFacts.activeTabId),
-      privacyMode: this.tabScopedEventContextCoordinator.resolvePrivacyMode(initialFacts.activeTabId),
-      loggedIn: true,
-      currentUsage: currentUsage
-    });
-    if (!decision.allowed) {
-      this.featureGateCoordinator.presentDecision(decision);
-      return;
-    }
     const facts = this.shell.resolveFacts();
     this.shell.prepareSelectionChrome();
     this.setSelectionPresentation(false, 0, '', facts.pageHost, true);
@@ -348,19 +328,7 @@ export class ManualElementHideRuntimeCoordinator {
     const selectedCount = this.selectionPresentation.selectedCount;
     const selectedElementSelector = this.selectionPresentation.selectedElementSelector;
     this.setSelectionPresentation(true, selectedCount, selectedElementSelector, host, true);
-    const currentUsage = this.manualElementHideService.getTotalRuleCount();
     try {
-      const decision = await this.membershipFeature.canUse(AIRA_FEATURE_MANUAL_ELEMENT_HIDE, {
-        dataScope: this.tabScopedEventContextCoordinator.resolveDataScope(facts.activeTabId),
-        privacyMode: this.tabScopedEventContextCoordinator.resolvePrivacyMode(facts.activeTabId),
-        loggedIn: true,
-        currentUsage: currentUsage + selectedCount
-      });
-      if (!decision.allowed) {
-        this.setSelectionPresentation(true, selectedCount, selectedElementSelector, host, false);
-        this.featureGateCoordinator.presentDecision(decision);
-        return;
-      }
       if (!this.canWriteDevicePreference(this.shell.resolveFacts())) {
         this.setSelectionPresentation(true, selectedCount, selectedElementSelector, host, false);
         this.shell.showToast(resolveAppResourceText($r('app.string.element_hide_privacy_blocked')));
@@ -371,9 +339,7 @@ export class ManualElementHideRuntimeCoordinator {
           this.runtimeLifecyclePort,
           host,
           facts.pageUrl,
-          decision.quota?.limit === undefined || decision.quota.limit < 0
-            ? -1
-            : Math.max(0, decision.quota.limit - currentUsage)
+          -1
         );
       this.setSelectionPresentation(false, 0, '', '', false);
       this.stopSelectionPolling();
@@ -381,7 +347,6 @@ export class ManualElementHideRuntimeCoordinator {
         this.shell.showToast(resolveAppResourceText($r('app.string.element_hide_nothing_selected')));
         return;
       }
-      void this.membershipFeature.recordUsage(AIRA_FEATURE_MANUAL_ELEMENT_HIDE, result.savedSelectorCount);
       this.shell.showToast(resolveAppResourceText($r(
         'app.string.element_hide_saved',
         host,

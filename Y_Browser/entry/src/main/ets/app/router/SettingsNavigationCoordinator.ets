@@ -9,7 +9,6 @@ import {
 import {
   AD_BLOCK_CUSTOM_RULES_ROUTE,
   AD_BLOCK_SETTINGS_ROUTE,
-  AIRA_PRO_ROUTE,
   APP_ICON_SETTINGS_ROUTE,
   APP_PROXY_PROFILE_EDIT_ROUTE,
   APP_PROXY_PROTOCOL_SETTINGS_ROUTE,
@@ -32,7 +31,6 @@ import {
   GENERAL_LANGUAGE_SETTINGS_ROUTE,
   GENERAL_TAB_AUTO_CLOSE_SETTINGS_ROUTE,
   RETENTION_RUNTIME_POLICY_SETTINGS_ROUTE,
-  HUAWEI_ACCOUNT_INFO_ROUTE,
   KEYBOARD_SHORTCUTS_SETTINGS_ROUTE,
   LOCAL_BACKUP_ROUTE,
   MANUAL_ELEMENT_HIDE_SETTINGS_ROUTE,
@@ -81,7 +79,6 @@ import { sharedPreferencesRepository } from '../bootstrap/BrowserAppRuntime';
 import { AppServiceModeGateService } from '../../services/settings/AppServiceModeGateService';
 import { SiteCustomizationFocusCapability } from '../../core/sitecontrols/SiteControlsNavigationDecision';
 import { requestOpenBrowserUrlWithRouteParams } from '../../core/navigation/BrowserNativeNavigationRequestCenter';
-import { AIRA_DISTRIBUTION_CAPABILITY_OWNER } from '../../common/config/AiraDistributionCapabilityOwner';
 import { WEB_DAV_TARGET_ROLE_KEY } from '../../core/sync/WebdavProviderCatalog';
 
 export interface SettingsRouteParams extends BrowserBoundaryRouteState {
@@ -266,12 +263,6 @@ export class SettingsNavigationCoordinator {
     if (destination === 'cross_device_link') {
       return this.pushUrlCommitted(CROSS_DEVICE_LINK_ROUTE, params);
     }
-    if (destination === 'aira_pro') {
-      if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-        return Promise.resolve(false);
-      }
-      return this.pushUrlCommitted(AIRA_PRO_ROUTE, params);
-    }
     if (destination === 'custom_homepage') {
       return this.pushUrlCommitted(CUSTOM_HOMEPAGE_SETTINGS_ROUTE, params);
     }
@@ -280,20 +271,6 @@ export class SettingsNavigationCoordinator {
     }
     params.sectionId = destination;
     return this.pushUrlCommitted(SETTINGS_DETAIL_ROUTE, params);
-  }
-
-  openAiraPro(boundary: BrowserBoundaryRouteState): void {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      return;
-    }
-    this.pushUrl(AIRA_PRO_ROUTE, this.buildParams(boundary));
-  }
-
-  openHuaweiAccountInfo(boundary: BrowserBoundaryRouteState): void {
-    if (!this.canOpenOptionalServiceRoute()) {
-      return;
-    }
-    this.pushUrl(HUAWEI_ACCOUNT_INFO_ROUTE, this.buildParams(boundary));
   }
 
   openSettingsDetail(sectionId: string, boundary: BrowserBoundaryRouteState): void {

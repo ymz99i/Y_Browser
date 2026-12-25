@@ -9,8 +9,6 @@ import {
 } from '../components/common/CenteredDialogSurface';
 import router from '@ohos.router';
 import { common } from '@kit.AbilityKit';
-import { pasteboard } from '@kit.BasicServicesKit';
-import { localizeCommunityUpdateMessage } from '../../core/settings/SettingsAboutCopy';
 import { localizeExperimentUpdateToast, localizeExperimentsRiskPromptCopy } from '../../core/settings/SettingsExperimentsCopy';
 import {
   SettingsDetailActionButtonState,
@@ -57,11 +55,7 @@ import {
   sharedSearchEngineSettingsCoordinator,
   sharedSecureDnsSettingsCoordinator,
   sharedSyncExperienceCoordinator,
-  sharedCommunityUpdateCheckService
 } from '../bootstrap/BrowserAppRuntime';
-import {
-  CommunityUpdateCheckService
-} from '../../services/update/CommunityUpdateCheckService';
 import { BrowserThemeModeBoundary } from '../../core/browser/BrowserThemeModeCoordinator';
 import { SettingsSiteDataClearCoordinator } from '../../core/settings/SettingsSiteDataClearCoordinator';
 import {
@@ -96,7 +90,6 @@ import { SettingsAboutOverviewContent } from '../components/settings/SettingsAbo
 import { SettingsDetailContent } from '../components/settings/SettingsDetailContent';
 import { AlwaysPrivateModeConfirmationDialog } from '../components/settings/AlwaysPrivateModeConfirmationDialog';
 import { ClearBrowsingDataContent } from '../components/settings/ClearBrowsingDataDialog';
-import { SupportQqGroupDialog } from '../components/settings/SupportQqGroupDialog';
 import { BrowserNativeAlertDialogPresenter } from '../components/browser/BrowserNativeAlertDialogPresenter';
 import { SettingsScrollBody } from '../components/settings/SettingsLayout';
 import {
@@ -121,7 +114,6 @@ interface SettingsDetailPageParams {
   boundarySource?: string;
 }
 
-const AIRA_SUPPORT_QQ_GROUP_NUMBER: string = '1049806927';
 
 @Entry
 @Component
@@ -174,8 +166,6 @@ struct SettingsDetailPage {
   private themePaletteService: BrowserThemePaletteService = new BrowserThemePaletteService();
   private systemSettingsLaunchService: SystemSettingsLaunchService = new SystemSettingsLaunchService();
   private nativeAlertDialogPresenter: BrowserNativeAlertDialogPresenter = new BrowserNativeAlertDialogPresenter();
-  private communityUpdateCheckService: CommunityUpdateCheckService = sharedCommunityUpdateCheckService;
-  private communityUpdateChecking: boolean = false;
   private navigationActionCoordinator: SettingsDetailNavigationActionCoordinator =
     new SettingsDetailNavigationActionCoordinator(this.navigationCoordinator, this.systemSettingsLaunchService);
   private appModeSwitchRestartService: AppModeSwitchRestartService = new AppModeSwitchRestartService();
@@ -223,21 +213,6 @@ struct SettingsDetailPage {
   @StorageProp(BROWSER_THEME_STORAGE_RESOLVED_MODE_KEY) @Watch('handleStoredThemeChanged')
   private storedResolvedThemeMode: string = 'light';
   @State private clearBrowsingDataSheetVisible: boolean = false;
-  private supportQqGroupDialogController: CustomDialogController = new CustomDialogController({
-    builder: SupportQqGroupDialog({
-      groupNumber: AIRA_SUPPORT_QQ_GROUP_NUMBER,
-      copyGroupNumber: () => {
-        void this.copySupportQqGroupNumber();
-      }
-    }),
-    alignment: DialogAlignment.Center,
-    autoCancel: true,
-    customStyle: false,
-    backgroundColor: resolveCenteredDialogSurfaceColor(),
-    backgroundBlurStyle: BlurStyle.NONE,
-    cornerRadius: CENTERED_DIALOG_CORNER_RADIUS_VP,
-    width: resolveCenteredDialogControllerWidth('s'),
-  });
   private alwaysPrivateConfirmationDialogController: CustomDialogController = new CustomDialogController({
     builder: AlwaysPrivateModeConfirmationDialog({
       accepted: $alwaysPrivateConfirmationAccepted,
@@ -545,15 +520,6 @@ struct SettingsDetailPage {
     return this.getUIContext().getHostContext() as common.UIAbilityContext;
   }
 
-  private async copySupportQqGroupNumber(): Promise<void> {
-    try {
-      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, AIRA_SUPPORT_QQ_GROUP_NUMBER);
-      await pasteboard.getSystemPasteboard().setData(data);
-      this.showToast($r('app.string.settings_about_qq_copied'));
-    } catch (_error) {
-      this.showToast($r('app.string.settings_about_qq_copy_failed'));
-    }
-  }
 
   private handleActionButton(button: SettingsDetailActionButtonState): void {
     this.interactionCoordinator.handleActionButton(button, this.buildInteractionHandlers());
@@ -627,12 +593,6 @@ struct SettingsDetailPage {
         this.showToast(message);
       },
       (): void => {
-        this.supportQqGroupDialogController.open();
-      },
-      (): void => {
-        void this.checkCommunityUpdate();
-      },
-      (): void => {
         this.confirmClearAllSiteData();
       },
       (): void => {
@@ -645,32 +605,6 @@ struct SettingsDetailPage {
     );
   }
 
-  private async checkCommunityUpdate(): Promise<void> {
-    if (this.communityUpdateChecking) {
-      return;
-    }
-    this.communityUpdateChecking = true;
-    try {
-      const result = await this.communityUpdateCheckService.check();
-      this.nativeAlertDialogPresenter.inform({
-        title: $r('app.string.user_script_check_updates'),
-        message: localizeCommunityUpdateMessage(
-          result.outcome,
-          result.outcome === 'up_to_date' ? result.current.versionName : (result.release?.versionName ?? ''),
-          result.message
-        ),
-        confirmLabel: $r('app.string.settings_pro_got_it')
-      });
-    } catch (_error) {
-      this.nativeAlertDialogPresenter.inform({
-        title: $r('app.string.user_script_check_updates'),
-        message: $r('app.string.settings_about_update_failed'),
-        confirmLabel: $r('app.string.settings_pro_got_it')
-      });
-    } finally {
-      this.communityUpdateChecking = false;
-    }
-  }
 
   private async applyThemeMode(themeMode: BrowserThemeMode): Promise<void> {
     const previousThemeMode = this.selectedThemeMode;

@@ -10,7 +10,6 @@ import {
   AiraSyncProviderKind
 } from '../../../common/models/AiraSyncModels';
 import { PersonalizationSyncContentId } from '../../../common/models/PersonalizationSyncModels';
-import { EntitlementDecision } from '../../../common/models/MembershipModels';
 import {
   BrowserBoundaryRouteState,
   readBrowserBoundaryRouteState
@@ -32,7 +31,6 @@ import { AppServiceModeGateService } from '../../../services/settings/AppService
 import {
   sharedPreferencesRepository,
   sharedSyncExperienceCoordinator,
-  sharedClientUpdatePolicyService
 } from '../../bootstrap/BrowserAppRuntime';
 import { SyncExperienceScreen } from './SyncExperienceScreen';
 import { SyncAdditionalBackupHost } from './SyncAdditionalBackupHost';
@@ -168,7 +166,6 @@ export struct SyncExperienceHost {
   @Prop useLargeScreenSelectionDialog: boolean = false;
   @Prop desktopPresentation: boolean = false;
   onExit?: () => void;
-  onOpenAiraPro?: () => void;
   @State private syncWorkspaceView: 'overview' | 'additional_backup' = 'overview';
 
   aboutToAppear(): void {
@@ -257,13 +254,6 @@ export struct SyncExperienceHost {
             return;
           }
           this.navigationCoordinator.openSyncAdditionalBackup(this.buildBoundary('sync_experience_backup'));
-        },
-        onOpenAiraPro: () => {
-          if (this.desktopPresentation && this.onOpenAiraPro !== undefined) {
-            this.onOpenAiraPro();
-            return;
-          }
-          this.navigationCoordinator.openAiraPro(this.buildBoundary('sync_experience_membership'));
         },
         onOpenAdvanced: () => {
           this.navigationCoordinator.openSyncAdvancedSettings(this.buildBoundary('sync_experience'));
@@ -575,10 +565,6 @@ export struct SyncExperienceHost {
       this.showOutcomeOrDialog(outcome);
       return;
     }
-    if (outcome.type === 'membership-required' && outcome.membershipDecision !== undefined) {
-      this.showMembershipDecision(outcome.membershipDecision);
-      return;
-    }
     if (outcome.type === 'failed') {
       this.showFailureRecoveryDialog(outcome);
       return;
@@ -625,7 +611,6 @@ export struct SyncExperienceHost {
             fontColor: this.storedOnAccentColor,
             backgroundColor: this.storedAccentColor,
             action: (): void => {
-              sharedClientUpdatePolicyService.deferCurrentRequirement();
               if (!AppRuntimeContext.hasUIAbilityContext()) {
                 this.showDialog(
                   $r('app.string.settings_sync_update_open_failed'),
@@ -648,14 +633,12 @@ export struct SyncExperienceHost {
           {
             value: $r('app.string.settings_sync_change_method'),
             action: (): void => {
-              sharedClientUpdatePolicyService.deferCurrentRequirement();
               this.activeSheetVisible = true;
             }
           },
           {
             value: $r('app.string.settings_sync_keep_local'),
             action: (): void => {
-              sharedClientUpdatePolicyService.deferCurrentRequirement();
             }
           }
         ]
@@ -765,52 +748,6 @@ export struct SyncExperienceHost {
         this.isBusy = false;
         this.refreshState();
       });
-  }
-
-  private showMembershipDecision(decision: EntitlementDecision): void {
-    const isCrossSystemBookmarkUpgrade = decision.featureKey === 'cloud_sync' &&
-      decision.primaryAction === 'open_pro';
-    if (isCrossSystemBookmarkUpgrade) {
-      showCenteredAlertDialog({
-        title: $r('app.string.settings_sync_pro_required_title'),
-        message: $r('app.string.settings_sync_pro_required_message'),
-        autoCancel: true,
-        buttonDirection: DialogButtonDirection.VERTICAL,
-        buttons: [
-          {
-            value: $r('app.string.settings_sync_view_pro'),
-            primary: true,
-            fontColor: this.storedOnAccentColor,
-            backgroundColor: this.storedAccentColor,
-            action: () => {
-              this.navigationCoordinator.openAiraPro(this.buildBoundary('sync_experience_membership'));
-            }
-          },
-          {
-            value: $r('app.string.settings_sync_choose_other'),
-            fontColor: this.storedAccentColor,
-            action: () => {
-              this.activeSheetVisible = true;
-            }
-          }
-        ]
-      });
-      return;
-    }
-    showCenteredAlertDialog({
-      title: decision.title.length > 0 ? decision.title : $r('app.string.settings_sync_pro_needed'),
-      message: decision.message,
-      autoCancel: true,
-      primaryButton: { value: $r('app.string.settings_sync_later'), action: () => {} },
-      secondaryButton: {
-        value: decision.primaryAction === 'open_pro'
-          ? $r('app.string.settings_sync_view_pro')
-          : $r('app.string.settings_sync_view_benefits'),
-        action: () => {
-          this.navigationCoordinator.openAiraPro(this.buildBoundary('sync_experience_membership'));
-        }
-      }
-    });
   }
 
   private showOutcomeOrDialog(outcome: SyncExperienceActionOutcome): void {

@@ -63,7 +63,6 @@ import {
   sharedArkWebAppProxyService,
   sharedBrowserProxyRuntimeRefreshCoordinator,
   sharedHuaweiAccountMutationCoordinator,
-  sharedMembershipFeature,
   sharedPreferencesRepository
 } from '../../bootstrap/BrowserAppRuntime';
 import { SettingsNavigationCoordinator } from '../../router/SettingsNavigationCoordinator';
@@ -181,7 +180,6 @@ export struct SettingsCenterScreen {
     new AppProxyQuickSheetCoordinator(this.appProxySettingsCoordinator, this.appProxyQuickSheetShell);
   private accountRefreshCoordinator: SettingsCenterAccountRefreshCoordinator =
     new SettingsCenterAccountRefreshCoordinator({
-      membershipFeature: sharedMembershipFeature,
       syncConfigStore: sharedAiraSyncConfigStore,
       accountMutationCoordinator: sharedHuaweiAccountMutationCoordinator,
       onSnapshotChanged: (snapshot: SettingsCenterAccountRefreshSnapshot) => {
@@ -214,7 +212,7 @@ export struct SettingsCenterScreen {
     }
   };
   private qrScanCoordinator: BrowserQrScanCoordinator =
-    new BrowserQrScanCoordinator(sharedAiraSyncConfigStore, this.qrScanShell);
+    new BrowserQrScanCoordinator(this.qrScanShell);
   private syncSettingsRefreshSignal: SyncSettingsRefreshSignal = new SyncSettingsRefreshSignal();
   private huaweiLoginButtonController: loginComponentManager.LoginWithHuaweiIDButtonController =
     new loginComponentManager.LoginWithHuaweiIDButtonController()
@@ -544,11 +542,6 @@ export struct SettingsCenterScreen {
       this.showToast(localizeSettingsCopy('账号与会员需切换到全量模式后使用。'));
       return;
     }
-    if (this.isHuaweiAccountSignedIn()) {
-      this.navigationCoordinator.openHuaweiAccountInfo(this.buildBoundaryRouteState());
-      return;
-    }
-    this.openHuaweiAccountLogin();
   }
 
   private openAppProxySettings(): void {

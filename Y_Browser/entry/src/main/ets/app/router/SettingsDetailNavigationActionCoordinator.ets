@@ -1,11 +1,5 @@
 import { common } from '@kit.AbilityKit';
 import { APP_ICP_FILING_QUERY_URL } from '../../common/constants/AppVersionInfo';
-import {
-  AIRA_COMMUNITY_LICENSE_URL,
-  AIRA_COMMUNITY_REPOSITORY_URL,
-  AIRA_COMMUNITY_SECURITY_POLICY_URL,
-  AIRA_COMMUNITY_TELEGRAM_URL
-} from '../../common/constants/AiraCommunityProjectLinks';
 import { BrowserBoundaryRouteState } from '../../common/utils/RouteParamUtils';
 import { localizeAboutReviewFailure } from '../../core/settings/SettingsAboutCopy';
 import { SettingsDetailActionResolver } from '../../core/settings/SettingsDetailActionResolver';
@@ -18,8 +12,6 @@ export interface SettingsDetailNavigationActionHandlers {
   buildBoundaryRouteState(): BrowserBoundaryRouteState;
   getAbilityContext(): common.UIAbilityContext;
   showToast(message: ResourceStr): void;
-  openSupportQqGroupDialog(): void;
-  checkCommunityUpdate(): void;
   confirmClearAllSiteData(): void;
   confirmResetSitePermissions(): void;
   confirmRefreshSiteIcons(): void;
@@ -30,8 +22,6 @@ export class SettingsDetailNavigationActionCallbackHandlers implements SettingsD
   private buildBoundaryRouteStateHandler: () => BrowserBoundaryRouteState;
   private getAbilityContextHandler: () => common.UIAbilityContext;
   private showToastHandler: (message: ResourceStr) => void;
-  private openSupportQqGroupDialogHandler: () => void;
-  private checkCommunityUpdateHandler: () => void;
   private confirmClearAllSiteDataHandler: () => void;
   private confirmResetSitePermissionsHandler: () => void;
   private confirmRefreshSiteIconsHandler: () => void;
@@ -41,8 +31,6 @@ export class SettingsDetailNavigationActionCallbackHandlers implements SettingsD
     buildBoundaryRouteStateHandler: () => BrowserBoundaryRouteState,
     getAbilityContextHandler: () => common.UIAbilityContext,
     showToastHandler: (message: ResourceStr) => void,
-    openSupportQqGroupDialogHandler: () => void,
-    checkCommunityUpdateHandler: () => void,
     confirmClearAllSiteDataHandler: () => void,
     confirmResetSitePermissionsHandler: () => void,
     confirmRefreshSiteIconsHandler: () => void,
@@ -51,8 +39,6 @@ export class SettingsDetailNavigationActionCallbackHandlers implements SettingsD
     this.buildBoundaryRouteStateHandler = buildBoundaryRouteStateHandler;
     this.getAbilityContextHandler = getAbilityContextHandler;
     this.showToastHandler = showToastHandler;
-    this.openSupportQqGroupDialogHandler = openSupportQqGroupDialogHandler;
-    this.checkCommunityUpdateHandler = checkCommunityUpdateHandler;
     this.confirmClearAllSiteDataHandler = confirmClearAllSiteDataHandler;
     this.confirmResetSitePermissionsHandler = confirmResetSitePermissionsHandler;
     this.confirmRefreshSiteIconsHandler = confirmRefreshSiteIconsHandler;
@@ -69,14 +55,6 @@ export class SettingsDetailNavigationActionCallbackHandlers implements SettingsD
 
   showToast(message: ResourceStr): void {
     this.showToastHandler(message);
-  }
-
-  openSupportQqGroupDialog(): void {
-    this.openSupportQqGroupDialogHandler();
-  }
-
-  checkCommunityUpdate(): void {
-    this.checkCommunityUpdateHandler();
   }
 
   confirmClearAllSiteData(): void {
@@ -115,10 +93,6 @@ export class SettingsDetailNavigationActionCoordinator {
       this.navigationCoordinator.openChangelog(boundary);
       return true;
     }
-    if (action === 'check_community_update') {
-      handlers.checkCommunityUpdate();
-      return true;
-    }
     if (action === 'open_privacy_statement') {
       this.navigationCoordinator.openPrivacyStatement(boundary);
       return true;
@@ -143,20 +117,8 @@ export class SettingsDetailNavigationActionCoordinator {
       this.navigationCoordinator.openLegalWebDocument('personal_info_and_permissions', boundary);
       return true;
     }
-    if (action === 'open_community_source_repository') {
-      this.navigationCoordinator.openBrowserUrlFromGuide(AIRA_COMMUNITY_REPOSITORY_URL, boundary);
-      return true;
-    }
-    if (action === 'open_community_license') {
-      this.navigationCoordinator.openBrowserUrlFromGuide(AIRA_COMMUNITY_LICENSE_URL, boundary);
-      return true;
-    }
     if (action === 'open_third_party_notices') {
       this.navigationCoordinator.openThirdPartyNotices(boundary);
-      return true;
-    }
-    if (action === 'open_community_security_policy') {
-      this.navigationCoordinator.openBrowserUrlFromGuide(AIRA_COMMUNITY_SECURITY_POLICY_URL, boundary);
       return true;
     }
     if (action === 'export_http_diagnostics') {
@@ -165,14 +127,6 @@ export class SettingsDetailNavigationActionCoordinator {
           handlers.showToast(message);
         }
       }).catch(() => handlers.showToast($r('app.string.settings_http_trace_failed')));
-      return true;
-    }
-    if (action === 'copy_support_qq_group') {
-      handlers.openSupportQqGroupDialog();
-      return true;
-    }
-    if (action === 'open_community_telegram') {
-      this.openCommunityTelegram(handlers, boundary);
       return true;
     }
     if (action === 'open_icp_filing_query') {
@@ -331,28 +285,6 @@ export class SettingsDetailNavigationActionCoordinator {
       return true;
     }
     return false;
-  }
-
-  private openCommunityTelegram(
-    handlers: SettingsDetailNavigationActionHandlers,
-    boundary: BrowserBoundaryRouteState
-  ): void {
-    if (this.systemSettingsLaunchService.isCurrentAppDefaultBrowser()) {
-      if (!handlers.tryOpenUrlLeavingSettings(AIRA_COMMUNITY_TELEGRAM_URL)) {
-        this.navigationCoordinator.openBrowserUrlFromGuide(AIRA_COMMUNITY_TELEGRAM_URL, boundary);
-      }
-      return;
-    }
-    this.systemSettingsLaunchService.openExternalUrl(
-      handlers.getAbilityContext(),
-      AIRA_COMMUNITY_TELEGRAM_URL
-    ).then((result) => {
-      if (!result.success) {
-        handlers.showToast($r('app.string.settings_about_telegram_failed'));
-      }
-    }).catch((_error: Error) => {
-      handlers.showToast($r('app.string.settings_about_telegram_failed'));
-    });
   }
 
   private openIcpFilingQuery(handlers: SettingsDetailNavigationActionHandlers): void {

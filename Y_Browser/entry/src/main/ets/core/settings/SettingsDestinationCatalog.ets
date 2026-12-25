@@ -151,21 +151,6 @@ function target(
 }
 
 const ACCOUNT_TARGETS: SettingsDestinationCatalogTarget[] = [
-  target(
-    'aira_pro',
-    'aira_pro',
-    'aira_pro',
-    '捐赠Pro',
-    '账号与同步',
-    'root',
-    '',
-    '',
-    ['Pro', '会员'],
-    ['支持 Aira', '会员权益', '增强能力'],
-    true,
-    true,
-    'desktop_embedded'
-  ),
   target('sync', 'sync', 'sync', '数据同步',
     AIRA_DISTRIBUTION_CAPABILITY_OWNER.isCommunity() ? '同步与备份' : '账号与同步', 'root', '', '',
     ['WebDAV', '华为云'], ['书签同步', '同步方式', '远端', '恢复同步']),
@@ -502,71 +487,15 @@ const ADVANCED_TARGETS: SettingsDestinationCatalogTarget[] = [
   target('bundle', 'about', 'about', '包名', '高级 / 关于Aira / 应用', 'subpage', 'bundle', 'about_details'),
   target('changelog', 'about', 'about', '更新日志', '高级 / 关于Aira / 应用支持', 'subpage', 'changelog',
     'about_details', ['更新记录'], ['版本变化']),
-  target('app_review', 'about', 'about', '好评鼓励', '高级 / 关于Aira / 应用支持', 'subpage', 'app_review',
-    'about_details', ['应用市场评论']),
-  target('qq_group', 'about', 'about', '交流QQ群', '高级 / 关于Aira / 应用支持', 'subpage', 'qq_group',
-    'about_details', ['QQ群']),
-  target('telegram_group', 'about', 'about', '交流Telegram群', '高级 / 关于Aira / 应用支持', 'subpage',
-    'telegram_group', 'about_details', ['Telegram', 'TG群']),
-  target('user_agreement', 'about', 'about', '用户服务协议', '高级 / 关于Aira / 协议与合规', 'subpage',
-    'user_agreement', 'about_details', ['用户协议']),
-  target('privacy_statement', 'about', 'about', '隐私声明', '高级 / 关于Aira / 协议与合规', 'subpage',
-    'privacy_statement', 'about_details', ['隐私政策']),
-  target('pro_membership_service_agreement', 'about', 'about', 'Aira Pro会员服务协议',
-    '高级 / 关于Aira / 协议与合规', 'subpage', 'pro_membership_service_agreement', 'about_details',
-    ['会员服务协议']),
-  target('pro_auto_renewal_service_agreement', 'about', 'about', 'Aira Pro自动续费服务协议',
-    '高级 / 关于Aira / 协议与合规', 'subpage', 'pro_auto_renewal_service_agreement', 'about_details',
-    ['自动续费协议']),
-  target('third_party_sdk_and_services', 'about', 'about', '第三方SDK及第三方服务清单',
-    '高级 / 关于Aira / 协议与合规', 'subpage', 'third_party_sdk_and_services', 'about_details',
-    ['第三方 SDK']),
-  target('personal_info_and_permissions', 'about', 'about', '个人信息收集与权限使用清单',
-    '高级 / 关于Aira / 协议与合规', 'subpage', 'personal_info_and_permissions', 'about_details',
-    ['权限使用清单']),
-  target('icp_filing', 'about', 'about', '备案号', '高级 / 关于Aira / 协议与合规', 'subpage',
-    'icp_filing', 'about_details', ['ICP备案']),
-  target('source_repository', 'about', 'about', '源代码仓库', '高级 / 关于Aira / 开源项目', 'subpage',
-    'source_repository', 'about_details', ['GitHub', '源码', '开源仓库']),
-  target('open_source_license', 'about', 'about', '开源许可', '高级 / 关于Aira / 开源项目', 'subpage',
-    'open_source_license', 'about_details', ['GPL', 'GPLv3', 'GPL-3.0-only']),
   target('third_party_notices', 'about', 'about', '第三方开源许可', '高级 / 关于Aira / 协议与合规', 'subpage',
     'third_party_notices', 'about_details', ['第三方许可', '依赖许可']),
-  target('security_policy', 'about', 'about', '安全问题反馈', '高级 / 关于Aira / 开源项目', 'subpage',
-    'security_policy', 'about_details', ['安全报告', '漏洞报告', 'SECURITY'])
-];
-
-const OFFICIAL_ONLY_SETTINGS_TARGET_IDS: string[] = [
-  'aira_pro',
-  'app_review',
-  'user_agreement',
-  'privacy_statement',
-  'pro_membership_service_agreement',
-  'pro_auto_renewal_service_agreement',
-  'third_party_sdk_and_services',
-  'personal_info_and_permissions',
-  'icp_filing',
-  'third_party_notices'
-];
-
-const COMMUNITY_ONLY_SETTINGS_TARGET_IDS: string[] = [
-  'telegram_group',
-  'source_repository',
-  'open_source_license',
-  'security_policy'
 ];
 
 const SETTINGS_DESTINATION_CATALOG_TARGETS: SettingsDestinationCatalogTarget[] = ACCOUNT_TARGETS
   .concat(GENERAL_TARGETS)
   .concat(PRIVACY_TARGETS)
   .concat(WEB_FEATURE_TARGETS)
-  .concat(ADVANCED_TARGETS)
-  .filter((item: SettingsDestinationCatalogTarget): boolean => {
-    if (AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      return COMMUNITY_ONLY_SETTINGS_TARGET_IDS.indexOf(item.id) < 0;
-    }
-    return OFFICIAL_ONLY_SETTINGS_TARGET_IDS.indexOf(item.id) < 0;
-  });
+  .concat(ADVANCED_TARGETS);
 
 const SETTINGS_DESTINATION_SUBPAGE_DESCRIPTORS: SettingsDestinationSubpageDescriptor[] = [
   new SettingsDestinationSubpageDescriptor('cache_cleanup', 'cache_cleanup', 'advanced_settings', 'cache_cleanup'),

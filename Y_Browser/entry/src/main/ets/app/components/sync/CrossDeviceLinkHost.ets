@@ -36,7 +36,6 @@ import {
   sharedSyncExperienceCoordinator,
   sharedAiraSyncConfigStore,
   sharedHuaweiAccountMutationCoordinator,
-  sharedMembershipFeature,
   sharedCrossDeviceLinkGuideRepository
 } from '../../bootstrap/BrowserAppRuntime';
 import {
@@ -168,7 +167,7 @@ export struct CrossDeviceLinkHost {
       })
       .setAgreementStatus(loginComponentManager.AgreementStatus.NOT_ACCEPTED);
   private readonly qrScanCoordinator: BrowserQrScanCoordinator =
-    new BrowserQrScanCoordinator(sharedAiraSyncConfigStore, this.qrScanShell);
+    new BrowserQrScanCoordinator(this.qrScanShell);
 
   aboutToAppear(): void {
     this.boundary = readBrowserBoundaryRouteState();
@@ -713,9 +712,6 @@ export struct CrossDeviceLinkHost {
     if (this.loginSheetVisible) {
       return;
     }
-    if (!this.huaweiLoginCompleted && !this.preservePendingDesktopLogin) {
-      this.qrScanCoordinator.cancelPendingDesktopLogin();
-    }
     this.huaweiLoginCompleted = false;
     this.preservePendingDesktopLogin = false;
   }
@@ -789,17 +785,13 @@ export struct CrossDeviceLinkHost {
       .then((result): void => {
         if (result.type === 'failed') {
           this.showToast(result.message.length > 0 ? result.message : result.title);
-          this.qrScanCoordinator.cancelPendingDesktopLogin();
           return;
         }
         new SyncSettingsRefreshSignal().bump();
-        if (!this.qrScanCoordinator.resumeDesktopLoginAfterSignIn()) {
           void this.refresh();
-        }
       })
       .catch((): void => {
         this.showToast($r('app.string.settings_pro_sign_in_failed'));
-        this.qrScanCoordinator.cancelPendingDesktopLogin();
       });
   }
 
@@ -817,18 +809,6 @@ export struct CrossDeviceLinkHost {
     const uid = accountUid.trim();
     if (uid.length <= 0) {
       return 'signed_out';
-    }
-    const state = sharedMembershipFeature.getState();
-    // A membership record for another account, or one not loaded yet, is not a paywall.
-    if (state.userId.trim() !== uid) {
-      return 'active';
-    }
-    if (state.plan === 'pro' && (state.planExpiresAt === 0 || state.planExpiresAt > Date.now())) {
-      return 'active';
-    }
-    const lapsed = sharedMembershipFeature.getLapsedProState();
-    if (lapsed.uid === uid && lapsed.expiredAt > 0) {
-      return 'pro_expired';
     }
     return 'pro_required';
   }

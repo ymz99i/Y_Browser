@@ -76,22 +76,6 @@ export function localizeAboutLegalDocumentTitle(documentId: string): ResourceStr
   return $r('app.string.settings_pro_legal_user');
 }
 
-export function localizeCommunityUpdateMessage(outcome: string, versionName: string, fallback: string): ResourceStr {
-  if (outcome === 'update_available') {
-    return versionName.length > 0 ? $r('app.string.settings_about_update_available', versionName) : fallback;
-  }
-  if (outcome === 'up_to_date') {
-    return $r('app.string.settings_about_up_to_date', versionName);
-  }
-  if (outcome === 'not_applicable') {
-    return $r('app.string.settings_about_update_store');
-  }
-  if (outcome === 'failed') {
-    return $r('app.string.settings_about_update_failed');
-  }
-  return fallback;
-}
-
 function isAboutReviewFailureMessage(message: string): boolean {
   const linkFailedPrefix = resolveAppResourceText($r('app.string.settings_launch_link_failed_prefix'));
   return message === '应用市场暂时无法打开。' ||

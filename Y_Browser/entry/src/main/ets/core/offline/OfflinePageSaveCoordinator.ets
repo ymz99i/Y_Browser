@@ -12,7 +12,6 @@ import {
   OfflinePageSnapshotResult,
   OfflinePageSelectedResource
 } from '../../common/models/OfflinePageModels';
-import { AIRA_FEATURE_OFFLINE_PAGE_SAVE } from '../../common/constants/MembershipFeatureKeys';
 import { OfflinePageRepository } from '../../data/offline/OfflinePageRepository';
 import { OfflinePageFileStore } from '../../data/offline/OfflinePageFileStore';
 import { OfflinePageManifestCodec } from '../../data/offline/OfflinePageManifestCodec';
@@ -29,8 +28,6 @@ import { BrowserHostedRuntimeSurfacePort } from '../../services/web/BrowserHoste
 import { BrowserRuntimeLifecyclePort } from '../../services/web/BrowserRuntimeLifecyclePort';
 import { WebLoadErrorPresentation } from '../../services/web/WebLoadErrorPresentationService';
 import { OfflineErrorDocumentSnapshotService } from '../../services/offline/OfflineErrorDocumentSnapshotService';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
-import { FeatureGateCoordinator } from '../membership/FeatureGateCoordinator';
 import { BrowserPrivacyEffectPolicyService } from '../../services/privacy/BrowserPrivacyEffectPolicyService';
 import { BrowserProfileBoundaryService } from '../browser/BrowserProfileBoundaryService';
 import { resolveAppResourceText } from '../resources/AppResourceText';
@@ -63,8 +60,6 @@ export interface OfflinePageSaveCoordinatorShell {
 }
 
 export interface OfflinePageSaveCoordinatorOptions {
-  membershipFeature: MembershipFeature;
-  featureGateCoordinator: FeatureGateCoordinator;
   shell: OfflinePageSaveCoordinatorShell;
   repository?: OfflinePageRepository;
   fileStore?: OfflinePageFileStore;
@@ -105,8 +100,6 @@ const HIDDEN_OFFLINE_PAGE_SAVE_SESSION_SNAPSHOT: OfflinePageSaveSessionSnapshot 
 
 export class OfflinePageSaveCoordinator {
   private viewModel: OfflinePageSaveViewModel;
-  private membershipFeature: MembershipFeature;
-  private featureGateCoordinator: FeatureGateCoordinator;
   private shell: OfflinePageSaveCoordinatorShell;
   private repository?: OfflinePageRepository;
   private fileStore: OfflinePageFileStore;
@@ -137,8 +130,6 @@ export class OfflinePageSaveCoordinator {
     viewModel: OfflinePageSaveViewModel = new OfflinePageSaveViewModel()
   ) {
     this.viewModel = viewModel;
-    this.membershipFeature = options.membershipFeature;
-    this.featureGateCoordinator = options.featureGateCoordinator;
     this.shell = options.shell;
     this.repository = options.repository;
     this.fileStore = options.fileStore ?? new OfflinePageFileStore();
@@ -169,16 +160,6 @@ export class OfflinePageSaveCoordinator {
 
   startPendingLinkSave(tabId: string): void {
     this.startSave(tabId.trim());
-  }
-
-  async ensureLinkSaveAccess(dataScope: string, privacyMode: string): Promise<boolean> {
-    const currentUsage = this.repository === undefined ? 0 : (await this.repository.list()).length;
-    return this.featureGateCoordinator.ensureAccess(AIRA_FEATURE_OFFLINE_PAGE_SAVE, {
-      dataScope: dataScope,
-      privacyMode: privacyMode,
-      loggedIn: true,
-      currentUsage: currentUsage
-    });
   }
 
   private startSave(targetTabId: string): void {
@@ -227,25 +208,11 @@ export class OfflinePageSaveCoordinator {
         this.shell.reportError(resolveAppResourceText($r('app.string.offline_save_unavailable')));
         return;
       }
-      const currentUsage = this.repository === undefined ? 0 : (await this.repository.list()).length;
-      const decision = await this.membershipFeature.canUse(AIRA_FEATURE_OFFLINE_PAGE_SAVE, {
-        dataScope: targetTab.dataScope,
-        privacyMode: targetTab.privacyMode,
-        loggedIn: true,
-        currentUsage: currentUsage
-      });
-      if (!decision.allowed) {
-        if (presentationVersion === this.completionPresentationVersion) {
-          this.featureGateCoordinator.presentDecision(decision);
-        }
-        return;
-      }
       if (presentationVersion === this.completionPresentationVersion) {
         this.shell.showToast($r('app.string.offline_save_in_progress'));
       }
       const result = await this.saveActivePage(context);
       if (result.ok) {
-        void this.membershipFeature.recordUsage(AIRA_FEATURE_OFFLINE_PAGE_SAVE);
         if (presentationVersion === this.completionPresentationVersion) {
           this.presentActionPrompt(this.buildSaveActionPromptState(result, context));
         }

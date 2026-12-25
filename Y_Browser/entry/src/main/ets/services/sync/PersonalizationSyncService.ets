@@ -23,10 +23,8 @@ import {
   resolveAiraHuaweiAccountIdentity,
   resolveAiraSyncProviderRuntimeState
 } from '../../common/models/AiraSyncModels';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import { PersonalizationSyncConfigStore } from '../../data/sync/PersonalizationSyncConfigStore';
 import { AiraSyncConfigStore } from './AiraSyncConfigStore';
-import { createAiraCloudPersonalizationRemoteStore } from './AiraCloudPersonalizationRemoteStore';
 import {
   PersonalizationCoreApplyProgress,
   PersonalizationSyncMergeIntent,
@@ -73,7 +71,6 @@ export interface PersonalizationSyncOptions {
 export class PersonalizationSyncService {
   private configStore: PersonalizationSyncConfigStore;
   private syncConfigStore: AiraSyncConfigStore;
-  private membershipFeature: MembershipFeature;
   private snapshotService: PersonalizationSyncSnapshotService;
   private remoteStoreFactory: PersonalizationSyncRemoteStoreFactory;
   private syncPromise?: Promise<PersonalizationSyncRunResult>;
@@ -90,14 +87,12 @@ export class PersonalizationSyncService {
   constructor(
     configStore: PersonalizationSyncConfigStore,
     syncConfigStore: AiraSyncConfigStore,
-    membershipFeature: MembershipFeature,
     snapshotService: PersonalizationSyncSnapshotService,
     remoteStoreFactory?: PersonalizationSyncRemoteStoreFactory,
     novelBookshelfSyncModule?: NovelBookshelfSyncModule
   ) {
     this.configStore = configStore;
     this.syncConfigStore = syncConfigStore;
-    this.membershipFeature = membershipFeature;
     this.snapshotService = snapshotService;
     this.novelBookshelfSyncModule = novelBookshelfSyncModule;
     this.remoteStoreFactory = remoteStoreFactory ?? ((remoteKind: AiraSyncProviderKind, settings: AiraSyncSettings) => {
@@ -113,7 +108,7 @@ export class PersonalizationSyncService {
       if (remoteKind === 'self_hosted') {
         return AIRA_PERSONAL_SERVER_INSTANCE_SERVICE.createPersonalizationStore(settings);
       }
-      return createAiraCloudPersonalizationRemoteStore(settings.huaweiCloud.uid);
+      throw new Error('This provider is unavailable.');
     });
   }
 
@@ -643,10 +638,6 @@ export class PersonalizationSyncService {
     }
     if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
       throw new Error(AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('aira_cloud'));
-    }
-    await this.membershipFeature.refreshState({ force: false });
-    if (this.membershipFeature.getState().plan !== 'pro') {
-      throw new Error('Aira 云同步需要 Aira Pro；华为云空间和 WebDAV 个性化同步免费。');
     }
   }
 

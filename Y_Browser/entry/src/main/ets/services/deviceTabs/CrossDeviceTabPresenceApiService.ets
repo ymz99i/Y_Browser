@@ -2,35 +2,13 @@ import { AiraSystemHttpRequest } from '../network/AiraSystemHttpRequest';
 import { http } from '@kit.NetworkKit';
 import { resolveAppResourceText } from '../../core/resources/AppResourceText';
 import {
-  AIRA_DISTRIBUTION_CAPABILITY_OWNER,
-  AIRA_HOSTED_API_BASE_URL
-} from '../../common/config/AiraDistributionCapabilityOwner';
-import {
   CrossDeviceTabPresenceDevice,
   CrossDeviceTabPresenceListResult,
   CrossDeviceTabPresenceLocalDevice,
   CrossDeviceTabPresenceTab
 } from '../../core/deviceTabs/CrossDeviceTabPresenceModels';
-import { HuaweiAccountSyncAuthService } from '../sync/HuaweiAccountSyncAuthService';
 
-const AIRA_DEVICE_TABS_API_BASE_URL: string = AIRA_HOSTED_API_BASE_URL + '/device-tabs/v1';
 const AIRA_DEVICE_TABS_TIMEOUT_MS: number = 15000;
-
-interface CrossDeviceTabPresencePublishBody {
-  uid: string;
-  deviceId: string;
-  source: string;
-  authToken: string;
-  device: CrossDeviceTabPresenceLocalDevice;
-  tabs: CrossDeviceTabPresenceTab[];
-}
-
-interface CrossDeviceTabPresenceAccessBody {
-  uid: string;
-  deviceId: string;
-  source: string;
-  authToken: string;
-}
 
 interface CrossDeviceTabPresencePersonalServerPublishBody {
   device: CrossDeviceTabPresenceLocalDevice;
@@ -111,60 +89,11 @@ class NetworkCrossDeviceTabPresenceHttpAdapter implements CrossDeviceTabPresence
 
 export class CrossDeviceTabPresenceApiService {
   private readonly adapter: CrossDeviceTabPresenceHttpAdapter;
-  private readonly authService: HuaweiAccountSyncAuthService;
 
   constructor(
     adapter?: CrossDeviceTabPresenceHttpAdapter,
-    authService?: HuaweiAccountSyncAuthService
   ) {
     this.adapter = adapter ?? new NetworkCrossDeviceTabPresenceHttpAdapter();
-    this.authService = authService ?? new HuaweiAccountSyncAuthService();
-  }
-
-  async publish(
-    uid: string,
-    device: CrossDeviceTabPresenceLocalDevice,
-    tabs: CrossDeviceTabPresenceTab[]
-  ): Promise<void> {
-    this.assertDistributionAvailable();
-    const token = await this.requireAccessToken(uid);
-    const body: CrossDeviceTabPresencePublishBody = {
-      uid: uid.trim(),
-      deviceId: device.deviceId,
-      source: 'harmonyos_cross_device_tabs_publish',
-      authToken: token,
-      device: device,
-      tabs: tabs
-    };
-    const response = await this.post('/publish', body);
-    this.requireSuccess(response, resolveAppResourceText($r('app.string.device_tabs_publish_failed')));
-  }
-
-  async list(uid: string, deviceId: string): Promise<CrossDeviceTabPresenceListResult> {
-    this.assertDistributionAvailable();
-    const body = await this.buildAccessBody(uid, deviceId, 'harmonyos_cross_device_tabs_list');
-    const response = await this.post('/list', body);
-    this.requireSuccess(response, resolveAppResourceText($r('app.string.device_tabs_read_failed')));
-    const devices: CrossDeviceTabPresenceDevice[] = [];
-    const rawDevices = response.devices ?? [];
-    rawDevices.forEach((raw: Object): void => {
-      const device = this.parseDesktopDevice(raw);
-      if (device !== undefined) {
-        devices.push(device);
-      }
-    });
-    return {
-      serverTime: this.normalizeNumber(response.serverTime, Date.now()),
-      onlineWindowMs: this.normalizeNumber(response.onlineWindowMs, 120000),
-      devices: devices
-    };
-  }
-
-  async clear(uid: string, deviceId: string): Promise<void> {
-    this.assertDistributionAvailable();
-    const body = await this.buildAccessBody(uid, deviceId, 'harmonyos_cross_device_tabs_clear');
-    const response = await this.post('/clear', body);
-    this.requireSuccess(response, resolveAppResourceText($r('app.string.device_tabs_clear_failed')));
   }
 
   async publishPersonalServer(
@@ -203,49 +132,6 @@ export class CrossDeviceTabPresenceApiService {
       new CrossDeviceTabPresenceEmptyBody()
     );
     this.requireSuccess(response, resolveAppResourceText($r('app.string.device_tabs_server_clear_failed')));
-  }
-
-  private async buildAccessBody(
-    uid: string,
-    deviceId: string,
-    source: string
-  ): Promise<CrossDeviceTabPresenceAccessBody> {
-    const token = await this.requireAccessToken(uid);
-    return {
-      uid: uid.trim(),
-      deviceId: deviceId.trim(),
-      source: source,
-      authToken: token
-    };
-  }
-
-  private assertDistributionAvailable(): void {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isAvailable('aira_cloud')) {
-      throw new CrossDeviceTabPresenceApiError(
-        'distribution_unavailable',
-        AIRA_DISTRIBUTION_CAPABILITY_OWNER.resolveUnavailableReason('aira_cloud')
-      );
-    }
-  }
-
-  private async requireAccessToken(uid: string): Promise<string> {
-    const normalizedUid = uid.trim();
-    if (normalizedUid.length === 0) {
-      throw new Error(resolveAppResourceText($r('app.string.device_tabs_sign_in_huawei')));
-    }
-    const token = await this.authService.getCurrentAccessTokenForUid(normalizedUid, false);
-    if (token.length === 0) {
-      throw new Error(resolveAppResourceText($r('app.string.device_tabs_sign_in_again')));
-    }
-    return token;
-  }
-
-  private async post(path: string, body: Object): Promise<CrossDeviceTabPresenceApiResponse> {
-    return await this.postUrl(
-      `${AIRA_DEVICE_TABS_API_BASE_URL}${path}`,
-      body,
-      undefined
-    );
   }
 
   private async postPersonalServer(

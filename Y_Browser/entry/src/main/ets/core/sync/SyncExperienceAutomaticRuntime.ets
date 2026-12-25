@@ -13,11 +13,9 @@ import {
   PreferencesRepository
 } from '../../data/preferences/PreferencesRepository';
 import { SyncExperiencePersistedState, SyncExperienceStateStore } from '../../data/sync/SyncExperienceStateStore';
-import { MembershipFeature } from '../../features/membership/MembershipFeature';
 import {
   HistorySyncRunResult
 } from '../../common/models/HistorySyncModels';
-import { AiraAccountUnionLinkFunctionService } from '../../services/account/AiraAccountUnionLinkFunctionService';
 import { AiraSyncConfigStore } from '../../services/sync/AiraSyncConfigStore';
 import {
   HistorySyncService,
@@ -247,8 +245,6 @@ export class SyncExperienceAutomaticRuntime {
   private syncService: SyncService;
   private personalizationSyncService: PersonalizationSyncService;
   private syncConfigStore: AiraSyncConfigStore;
-  private membershipFeature: MembershipFeature;
-  private accountUnionLinkService: AiraAccountUnionLinkFunctionService = new AiraAccountUnionLinkFunctionService();
   private bookmarkDomain: SyncBookmarkDomain;
   private personalizationDomain: SyncPersonalizationDomain;
   private historySyncService: HistorySyncService;
@@ -329,7 +325,6 @@ export class SyncExperienceAutomaticRuntime {
     syncService: SyncService,
     personalizationSyncService: PersonalizationSyncService,
     syncConfigStore: AiraSyncConfigStore,
-    membershipFeature: MembershipFeature,
     bookmarkDomain: SyncBookmarkDomain,
     personalizationDomain: SyncPersonalizationDomain,
     historySyncService: HistorySyncService,
@@ -342,7 +337,6 @@ export class SyncExperienceAutomaticRuntime {
     this.syncService = syncService;
     this.personalizationSyncService = personalizationSyncService;
     this.syncConfigStore = syncConfigStore;
-    this.membershipFeature = membershipFeature;
     this.bookmarkDomain = bookmarkDomain;
     this.personalizationDomain = personalizationDomain;
     this.historySyncService = historySyncService;
@@ -644,22 +638,10 @@ export class SyncExperienceAutomaticRuntime {
     this.schedulePersonalizationPeriodicSync();
     this.scheduleHistoryIfActive('foreground', HISTORY_FOREGROUND_DELAY_MS);
     this.scheduleHistoryPeriodicSync();
-    this.ensureAccountUnionLink();
   }
 
   // A returning installation may still have only its old account UID. The
   // session service binds it silently, once, using a verified Huawei code.
-  private ensureAccountUnionLink(): void {
-    const settings = this.syncConfigStore.getSettings();
-    const identity = resolveAiraHuaweiAccountIdentity(settings.huaweiCloud, settings.huaweiSpace);
-    if (identity.uid.length <= 0) {
-      return;
-    }
-    this.accountUnionLinkService.linkUnionId(identity.uid)
-      .catch((_error: Error): void => {
-      });
-  }
-
   notifyAppForeground(): void {
     AiraSyncJankProbe.startCapture('foreground');
     AiraSyncJankProbe.mark('app_foreground');
@@ -672,7 +654,6 @@ export class SyncExperienceAutomaticRuntime {
     this.schedulePersonalizationPeriodicSync();
     this.scheduleHistoryIfActive('foreground', HISTORY_FOREGROUND_DELAY_MS);
     this.scheduleHistoryPeriodicSync();
-    this.ensureAccountUnionLink();
   }
 
   notifyAppBackground(): void {
@@ -782,31 +763,6 @@ export class SyncExperienceAutomaticRuntime {
     this.startNetworkRecovery();
     this.scheduleHistoryIfActive('network_recovery', HISTORY_NETWORK_RECOVERY_DELAY_MS);
     this.scheduleHistoryPeriodicSync();
-  }
-
-  notifyMembershipStateChanged(): void {
-    const plan = this.membershipFeature.getState().plan;
-    const becamePro = plan === 'pro' && this.personalizationLastObservedPlan !== 'pro';
-    this.personalizationLastObservedPlan = plan;
-    if (this.isHistoryAutomaticSyncActive()) {
-      this.startNetworkRecovery();
-      this.scheduleHistoryIfActive('membership', HISTORY_FOREGROUND_DELAY_MS);
-    } else {
-      this.cancelHistoryAutomaticSync();
-    }
-    if (!this.isPersonalizationAutomaticSyncActive()) {
-      this.cancelPersonalizationTimer();
-      this.personalizationPendingAccountSync = false;
-      return;
-    }
-    if (!this.personalizationRepositoriesReady) {
-      this.personalizationPendingAccountSync = becamePro;
-      return;
-    }
-    this.startNetworkRecovery();
-    if (becamePro) {
-      this.schedulePersonalizationIfActive('membership', PERSONALIZATION_ACCOUNT_DELAY_MS);
-    }
   }
 
   cancelPersonalizationAutomaticSync(): void {
@@ -1957,7 +1913,7 @@ export class SyncExperienceAutomaticRuntime {
     const experienceState = this.experienceStateStore.getState();
     const provider = resolveHistorySyncProviderKind(this.syncConfigStore.getSettings().remoteKind);
     if (experienceState.historySelected !== true || provider === undefined ||
-      (provider === 'aira_cloud' && this.membershipFeature.getState().plan !== 'pro')) {
+      provider === 'aira_cloud') {
       return false;
     }
     const identity = this.historySyncService.resolveCurrentIdentity();

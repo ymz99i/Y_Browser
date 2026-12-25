@@ -560,10 +560,7 @@ export type BrowserRootBottomPanelTransientSheetOwner =
   'translation_target_language' |
   'reader_speech_player' |
   'bookmark_folder_selection' |
-  'feature_gate' |
-  'new_user_gift' |
   'bottom_toolbar_guide' |
-  'community_update' |
   'userscript_page_actions' |
   'wifi_qr_result' |
   'resource_candidates' |

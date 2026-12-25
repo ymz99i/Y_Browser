@@ -5,7 +5,6 @@ import {
   CENTERED_DIALOG_CORNER_RADIUS_VP,
   showCenteredAlertDialog
 } from '../common/CenteredDialogSurface';
-import { pasteboard } from '@kit.BasicServicesKit';
 import {
   BrowserAppServiceMode,
   BrowserAppearanceSettings,
@@ -27,7 +26,6 @@ import {
 } from '../../../common/models/BrowserModels';
 import { BrowserBoundaryRouteState } from '../../../common/utils/RouteParamUtils';
 import { BrowserThemeModeBoundary } from '../../../core/browser/BrowserThemeModeCoordinator';
-import { localizeCommunityUpdateMessage } from '../../../core/settings/SettingsAboutCopy';
 import { localizeExperimentUpdateToast, localizeExperimentsRiskPromptCopy } from '../../../core/settings/SettingsExperimentsCopy';
 import {
   SettingsCenterDestination
@@ -89,11 +87,7 @@ import {
   sharedSearchEngineSettingsCoordinator,
   sharedSecureDnsSettingsCoordinator,
   sharedSyncExperienceCoordinator,
-  sharedCommunityUpdateCheckService
 } from '../../bootstrap/BrowserAppRuntime';
-import {
-  CommunityUpdateCheckService
-} from '../../../services/update/CommunityUpdateCheckService';
 import {
   BrowserNativeAlertDialogPresenter
 } from '../browser/BrowserNativeAlertDialogPresenter';
@@ -112,12 +106,10 @@ import {
 import { AlwaysPrivateModeConfirmationDialog } from './AlwaysPrivateModeConfirmationDialog';
 import { ClearBrowsingDataContent, ClearBrowsingDataDialog } from './ClearBrowsingDataDialog';
 import { SettingsDetailContent } from './SettingsDetailContent';
-import { SupportQqGroupDialog } from './SupportQqGroupDialog';
 import { applyDesktopDialogSheetChrome } from '../common/DesktopDialogSheetChrome';
 import { localizeSettingsCopy } from '../../../core/settings/SettingsCopy';
 import { resolveAppResourceText } from '../../../core/resources/AppResourceText';
 
-const AIRA_SUPPORT_QQ_GROUP_NUMBER: string = '1049806927';
 
 @Component
 export struct SettingsInlineDetailPanel {
@@ -168,8 +160,6 @@ export struct SettingsInlineDetailPanel {
     new SettingsDetailInteractionCoordinator(sharedPreferencesRepository);
   private systemSettingsLaunchService: SystemSettingsLaunchService = new SystemSettingsLaunchService();
   private nativeAlertDialogPresenter: BrowserNativeAlertDialogPresenter = new BrowserNativeAlertDialogPresenter();
-  private communityUpdateCheckService: CommunityUpdateCheckService = sharedCommunityUpdateCheckService;
-  private communityUpdateChecking: boolean = false;
   private navigationActionCoordinator: SettingsDetailNavigationActionCoordinator =
     new SettingsDetailNavigationActionCoordinator(this.navigationCoordinator, this.systemSettingsLaunchService);
   private appModeSwitchRestartService: AppModeSwitchRestartService = new AppModeSwitchRestartService();
@@ -236,21 +226,6 @@ export struct SettingsInlineDetailPanel {
     backgroundBlurStyle: BlurStyle.NONE,
     cornerRadius: CENTERED_DIALOG_CORNER_RADIUS_VP,
     width: resolveCenteredDialogControllerWidth('l'),
-  });
-  private supportQqGroupDialogController: CustomDialogController = new CustomDialogController({
-    builder: SupportQqGroupDialog({
-      groupNumber: AIRA_SUPPORT_QQ_GROUP_NUMBER,
-      copyGroupNumber: () => {
-        void this.copySupportQqGroupNumber();
-      }
-    }),
-    alignment: DialogAlignment.Center,
-    autoCancel: true,
-    customStyle: false,
-    backgroundColor: resolveCenteredDialogSurfaceColor(),
-    backgroundBlurStyle: BlurStyle.NONE,
-    cornerRadius: CENTERED_DIALOG_CORNER_RADIUS_VP,
-    width: resolveCenteredDialogControllerWidth('s'),
   });
   private alwaysPrivateConfirmationDialogController: CustomDialogController = new CustomDialogController({
     builder: AlwaysPrivateModeConfirmationDialog({
@@ -497,12 +472,6 @@ export struct SettingsInlineDetailPanel {
         this.showToast(message);
       },
       (): void => {
-        this.supportQqGroupDialogController.open();
-      },
-      (): void => {
-        void this.checkCommunityUpdate();
-      },
-      (): void => {
         this.confirmClearAllSiteData();
       },
       (): void => {
@@ -521,42 +490,6 @@ export struct SettingsInlineDetailPanel {
     );
   }
 
-  private async checkCommunityUpdate(): Promise<void> {
-    if (this.communityUpdateChecking) {
-      return;
-    }
-    this.communityUpdateChecking = true;
-    try {
-      const result = await this.communityUpdateCheckService.check();
-      this.nativeAlertDialogPresenter.inform({
-        title: $r('app.string.user_script_check_updates'),
-        message: localizeCommunityUpdateMessage(
-          result.outcome,
-          result.outcome === 'up_to_date' ? result.current.versionName : (result.release?.versionName ?? ''),
-          result.message
-        ),
-        confirmLabel: $r('app.string.settings_pro_got_it')
-      });
-    } catch (_error) {
-      this.nativeAlertDialogPresenter.inform({
-        title: $r('app.string.user_script_check_updates'),
-        message: $r('app.string.settings_about_update_failed'),
-        confirmLabel: $r('app.string.settings_pro_got_it')
-      });
-    } finally {
-      this.communityUpdateChecking = false;
-    }
-  }
-
-  private async copySupportQqGroupNumber(): Promise<void> {
-    try {
-      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, AIRA_SUPPORT_QQ_GROUP_NUMBER);
-      await pasteboard.getSystemPasteboard().setData(data);
-      this.showToast($r('app.string.settings_about_qq_copied'));
-    } catch (_error) {
-      this.showToast($r('app.string.settings_about_qq_copy_failed'));
-    }
-  }
 
   private async applyThemeMode(themeMode: BrowserThemeMode): Promise<void> {
     const previousThemeMode = this.selectedThemeMode;

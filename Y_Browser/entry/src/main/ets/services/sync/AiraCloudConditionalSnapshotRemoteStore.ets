@@ -4,7 +4,6 @@ import { http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
   AiraCloudBookmarkApiAuthProvider,
-  RuntimeAiraCloudBookmarkApiAuthProvider
 } from './AiraCloudBookmarkRemoteStore';
 
 const AIRA_CLOUD_CONDITIONAL_SNAPSHOT_TIMEOUT_MS: number = 45000;
@@ -144,13 +143,13 @@ export class AiraCloudConditionalSnapshotRemoteStore<T extends Object> {
     endpoint: string,
     uid: string,
     options: AiraCloudConditionalSnapshotOptions,
-    authProvider?: AiraCloudBookmarkApiAuthProvider,
+    authProvider: AiraCloudBookmarkApiAuthProvider,
     adapter?: AiraCloudConditionalSnapshotHttpAdapter
   ) {
     this.endpoint = endpoint.trim().replace(/\/+$/, '');
     this.uid = uid.trim();
     this.options = options;
-    this.authProvider = authProvider ?? new RuntimeAiraCloudBookmarkApiAuthProvider();
+    this.authProvider = authProvider;
     this.adapter = adapter ?? new NetworkAiraCloudConditionalSnapshotHttpAdapter();
   }
 

@@ -102,7 +102,6 @@ import { SettingsInlineDetailPanel } from './SettingsInlineDetailPanel';
 import { SettingsPresentationScrollBody } from './SettingsLayout';
 import { UserScriptExportService } from '../../../services/userscripts/UserScriptExportService';
 import { CustomHomepageSettingsScreen } from '../customhome/CustomHomepageSettingsScreen';
-import { AiraProScreen } from '../membership/AiraProScreen';
 import { AppProxySettingsScreen } from './AppProxySettingsScreen';
 import { BrowserToolbarCustomizationScreen } from './BrowserToolbarCustomizationScreen';
 import { DownloadLocationDirectoryService } from '../../../services/download/DownloadLocationDirectoryService';
@@ -279,8 +278,6 @@ export struct SettingsEmbeddedDetailPanel {
       this.buildSyncPanel()
     } else if (this.selectedDestination === 'cross_device_link') {
       this.buildCrossDeviceLinkPanel()
-    } else if (this.selectedDestination === 'aira_pro') {
-      this.buildAiraProPanel()
     } else {
       this.buildInlinePanel()
     }
@@ -811,9 +808,6 @@ export struct SettingsEmbeddedDetailPanel {
       contentKind: 'unframed',
       useLargeScreenSelectionDialog: true,
       desktopPresentation: this.shellFamily === 'large_screen',
-      onOpenAiraPro: () => {
-        this.onSelectDestination?.('aira_pro');
-      },
       onExit: () => {
         if (this.onSelectDestination !== undefined) {
           this.onSelectDestination('general');
@@ -822,21 +816,6 @@ export struct SettingsEmbeddedDetailPanel {
         this.settingsNavigationCoordinator.back();
       }
     })
-  }
-
-  @Builder
-  private buildAiraProPanel() {
-    AiraProScreen({
-      presentationMode: 'workspace',
-      embeddedDataScope: this.dataScope,
-      embeddedPrivacyMode: this.privacyMode,
-      embeddedBoundarySource: this.boundarySource,
-      onRequestClose: () => {
-        this.onSelectDestination?.('general');
-      }
-    })
-    .width('100%')
-    .height('100%')
   }
 
   @Builder

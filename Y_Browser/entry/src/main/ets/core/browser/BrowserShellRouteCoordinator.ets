@@ -10,13 +10,11 @@ import {
 } from '../../common/models/BrowserModels';
 import {
   AD_BLOCK_SETTINGS_ROUTE,
-  AIRA_PRO_ROUTE,
   APP_PROXY_SETTINGS_ROUTE,
   BOOKMARK_MANAGER_ROUTE,
   BROWSER_TRACKING_PROTECTION_SETTINGS_ROUTE,
   DOWNLOAD_MANAGEMENT_ROUTE,
   HISTORY_MANAGER_ROUTE,
-  HUAWEI_ACCOUNT_INFO_ROUTE,
   OFFLINE_PAGES_ROUTE,
   NOVEL_BOOKSHELF_ROUTE,
   SEARCH_SETTINGS_ROUTE,
@@ -331,44 +329,11 @@ export class BrowserShellRouteCoordinator {
     );
   }
 
-  /**
-   * Opens the Huawei account page from the toolbar sheet's account capsule.
-   *
-   * The capsule only offers this when an account is signed in; the signed-out path opens the login
-   * sheet instead, so there is no signed-out state to handle here.
-   */
-  openHuaweiAccountInfoPage(): void {
-    if (this.host.isLargeScreenShellActive()) {
-      this.host.openLargeScreenNativeRoute({ scene: 'settings' });
-      return;
-    }
-    this.pushRoute(
-      HUAWEI_ACCOUNT_INFO_ROUTE,
-      this.buildBoundaryRouteParams(),
-      resolveAppResourceText($r('app.string.settings_account_info'))
-    );
-  }
-
   openChangelogPage(): void {
     this.pushRoute(
       SETTINGS_CHANGELOG_ROUTE,
       this.buildBoundaryRouteParams(),
       resolveAppResourceText($r('app.string.browser_browser_shell_route_coordinator_008'))
-    );
-  }
-
-  openAiraProPage(): void {
-    if (!AIRA_DISTRIBUTION_CAPABILITY_OWNER.isOfficial()) {
-      return;
-    }
-    if (this.host.isLargeScreenShellActive()) {
-      this.host.openLargeScreenNativeRoute({ scene: 'settings', settingsDestination: 'aira_pro' });
-      return;
-    }
-    this.pushRoute(
-      AIRA_PRO_ROUTE,
-      this.buildBoundaryRouteParams(),
-      resolveAppResourceText($r('app.string.browser_browser_shell_route_coordinator_001'))
     );
   }
 
