@@ -29,7 +29,7 @@ function checkVendoredDesign(root) {
   console.log(`PASS: JuDesign ${manifest.version} 固定副本校验（${Object.keys(files).length} 个文件）。`);
 }
 if (require.main === module) {
-  const project = path.resolve(__dirname, '../AiraBrowser');
+  const project = path.resolve(__dirname, '../Y_Browser');
   checkVendoredDesign(project);
   const membership = require(path.join(project, 'membership/tools/check-integration.cjs'));
   if (process.platform === 'win32' && !process.env.DEVECO_APP) {

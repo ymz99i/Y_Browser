@@ -17,9 +17,9 @@ statement by statement into Aira. The port keeps the upstream constant names, va
 and re-expresses them as pure functions in ArkTS.
 
 The ported source lives in
-`AiraBrowser/entry/src/main/ets/core/browser/tabsOverview/BrowserTabsOverviewStackLayoutPolicy.ets`
+`Y_Browser/entry/src/main/ets/core/browser/tabsOverview/BrowserTabsOverviewStackLayoutPolicy.ets`
 and `BrowserTabsOverviewStackMotion.ets`, with ArkUI wiring in
-`AiraBrowser/entry/src/main/ets/app/components/browser/BrowserTabsFloatingOverlay.ets`.
+`Y_Browser/entry/src/main/ets/app/components/browser/BrowserTabsFloatingOverlay.ets`.
 
 | Upstream | Aira | Notes |
 | --- | --- | --- |

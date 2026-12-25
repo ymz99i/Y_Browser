@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('./lib/deveco-typescript.cjs');
 const root = path.resolve(__dirname, '..');
-const directory = path.join(root, 'AiraBrowser/entry/src/main/ets/features/mediaDiscovery');
+const directory = path.join(root, 'Y_Browser/entry/src/main/ets/features/mediaDiscovery');
 const output = path.join(directory, 'MediaVideoFrameProbeGenerated.ets');
 const placeholder = '__AIRA_VIDEO_CONTROL_FAILED__';
 

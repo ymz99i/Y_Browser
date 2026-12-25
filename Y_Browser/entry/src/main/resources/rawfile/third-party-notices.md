@@ -4,8 +4,8 @@ Aira 使用的第三方组件保留其原作者的版权和许可证。本页是
 
 ## HarmonyOS 客户端
 
-- **curl 8.24.0**：curl License。完整文本见 `AiraBrowser/entry/src/main/cpp/third_party/curl/COPYING`。
-- **Mbed TLS 3.6.8**：Apache-2.0 或 GPL-2.0-or-later。完整文本见 `AiraBrowser/entry/src/main/cpp/third_party/mbedtls/LICENSE`。
+- **curl 8.24.0**：curl License。完整文本见 `Y_Browser/entry/src/main/cpp/third_party/curl/COPYING`。
+- **Mbed TLS 3.6.8**：Apache-2.0 或 GPL-2.0-or-later。完整文本见 `Y_Browser/entry/src/main/cpp/third_party/mbedtls/LICENSE`。
 - **Mozilla Readability 0.6.0**：Apache-2.0。随包文件为 `mozilla-readability-LICENSE.txt` 和 `mozilla-readability-NOTICE.txt`。
 - **adblock-rust 0.14.0**：MPL-2.0。随包文件为 `adblock-rust-LICENSE.txt`、`adblock-rust-NOTICE.txt` 和 `adblock-rust-THIRD-PARTY-LICENSES.txt`。
 - **Mermaid 12.4.1**：MIT。用于 Markdown 离线图表渲染，许可证见 `mermaid-LICENSE.txt`。

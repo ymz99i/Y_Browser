@@ -13,7 +13,7 @@ function parseApiVersion(value) {
   return match ? Number(match[1]) : NaN;
 }
 
-function checkApiBaseline(profilePath = path.resolve(__dirname, '../AiraBrowser/build-profile.json5')) {
+function checkApiBaseline(profilePath = path.resolve(__dirname, '../Y_Browser/build-profile.json5')) {
   const result = ts.parseConfigFileTextToJson(profilePath, fs.readFileSync(profilePath, 'utf8'));
   assert(!result.error, 'Cannot parse the build profile');
   const products = result.config?.app?.products;

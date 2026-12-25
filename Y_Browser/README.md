@@ -20,12 +20,12 @@ When `Cargo.lock` changes, regenerate the packaged Rust dependency notices with:
 ```bash
 cargo install cargo-about --locked --version 0.9.1 --features cli
 cargo about generate \
-  --manifest-path AiraBrowser/entry/src/main/cpp/rust/aira_adblock_core/Cargo.toml \
-  --config AiraBrowser/entry/src/main/cpp/rust/aira_adblock_core/about.toml \
+  --manifest-path Y_Browser/entry/src/main/cpp/rust/aira_adblock_core/Cargo.toml \
+  --config Y_Browser/entry/src/main/cpp/rust/aira_adblock_core/about.toml \
   --target aarch64-unknown-linux-ohos \
   --locked \
   --fail \
-  --output-file AiraBrowser/entry/src/main/resources/rawfile/adblock-rust-THIRD-PARTY-LICENSES.txt \
-  AiraBrowser/entry/src/main/cpp/rust/aira_adblock_core/about.hbs
+  --output-file Y_Browser/entry/src/main/resources/rawfile/adblock-rust-THIRD-PARTY-LICENSES.txt \
+  Y_Browser/entry/src/main/cpp/rust/aira_adblock_core/about.hbs
 ```
 

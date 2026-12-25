@@ -3,7 +3,7 @@
 - Do all work directly on the `main` branch. Never create a new branch or a worktree for a task, and never ask whether
   to branch first; commit to `main` when the user asks for a commit.
 - This monorepo is the public open-source source of truth. Maintain only this tree.
-- This repository maintains the HarmonyOS client at `AiraBrowser/`. Apply the nearest nested `AGENTS.md` in addition to these root rules.
+- This repository maintains the HarmonyOS client at `Y_Browser/`. Apply the nearest nested `AGENTS.md` in addition to these root rules.
 - Treat Huawei official documentation as the source of truth for platform APIs, lifecycle, permissions, storage,
   networking, and Web components.
 - A HarmonyOS node can keep only one `bindSheet`. A second `bindSheet` on the same node replaces the first, and the
@@ -37,7 +37,7 @@
   same bullet count, because an English device reads the English document and falls back to Chinese only for a version
   the English file does not carry. The release-notes script and the changelog localization guard both fail closed when the
   pair disagrees, so a half-translated entry cannot ship.
-- Run proportional contract checks and `hvigorw --mode module -p module=entry@default -p product=default -p buildMode=debug assembleHap` from `AiraBrowser/` for
+- Run proportional contract checks and `hvigorw --mode module -p module=entry@default -p product=default -p buildMode=debug assembleHap` from `Y_Browser/` for
   Community changes when a matching local signing profile is available.
 
 ## Internal Infrastructure (out of tree)
@@ -59,4 +59,4 @@ tree.
 
 ## Shared membership surface
 
-Official membership UI uses the fixed `kitapp-membership` `KitappMembershipPage`; Community keeps its local-only introduction. Read `AiraBrowser/shared-membership.md` before changing this surface. Keep the suite catalog upstream-owned, preserve existing purchase/privacy policy and subscription-management access, and run `node scripts/check-shared-components.cjs` plus the membership regression. Never modify fixed HAR copies or recalculate hashes to bypass their locks.
+Official membership UI uses the fixed `kitapp-membership` `KitappMembershipPage`; Community keeps its local-only introduction. Read `Y_Browser/shared-membership.md` before changing this surface. Keep the suite catalog upstream-owned, preserve existing purchase/privacy policy and subscription-management access, and run `node scripts/check-shared-components.cjs` plus the membership regression. Never modify fixed HAR copies or recalculate hashes to bypass their locks.

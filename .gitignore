@@ -29,8 +29,8 @@ oh_modules/
 .codex-transfer/
 .zcode/
 aira/
-!AiraBrowser/entry/src/main/resources/rawfile/fonts/aira/
-!AiraBrowser/entry/src/main/resources/rawfile/fonts/aira/*.ttf
+!Y_Browser/entry/src/main/resources/rawfile/fonts/aira/
+!Y_Browser/entry/src/main/resources/rawfile/fonts/aira/*.ttf
 **/.DS_Store
 leaftab/
 *.leaftab
@@ -56,17 +56,17 @@ build/
 server/public/admin/
 .cache/
 .hvigor/
-AiraBrowser/*/.test/
-AiraBrowser/entry/.cxx/
-AiraBrowser/build-profile.local.json5
-AiraBrowser/.sign/
-AiraBrowser/agconnect-services.local.json
-AiraBrowser/AppScope/resources/rawfile/agconnect-services.json
-AiraBrowser/build-profiles.local/
-AiraBrowser/cloud-backend.local.json
-AiraBrowser/AiraBookmarkZone*.json
-AiraBrowser/worktree-identity.local.json
-AiraBrowser/signing.local/
+Y_Browser/*/.test/
+Y_Browser/entry/.cxx/
+Y_Browser/build-profile.local.json5
+Y_Browser/.sign/
+Y_Browser/agconnect-services.local.json
+Y_Browser/AppScope/resources/rawfile/agconnect-services.json
+Y_Browser/build-profiles.local/
+Y_Browser/cloud-backend.local.json
+Y_Browser/AiraBookmarkZone*.json
+Y_Browser/worktree-identity.local.json
+Y_Browser/signing.local/
 *.csr
 aira.p12
 *.p12
@@ -81,7 +81,7 @@ material/
 private-backend/
 
 # Local release packages and one-off visual review artifacts
-AiraBrowser/icon-preview-original/
+Y_Browser/icon-preview-original/
 
 # Local environment files (checked-in examples remain allowed)
 .env
@@ -90,7 +90,7 @@ AiraBrowser/icon-preview-original/
 !**/.env.example
 
 # Generated files inside fixed JuDesign / membership HAR modules
-AiraBrowser/design/BuildProfile.ets
-AiraBrowser/design/oh-package-lock.json5
-AiraBrowser/membership/BuildProfile.ets
-AiraBrowser/membership/oh-package-lock.json5
+Y_Browser/design/BuildProfile.ets
+Y_Browser/design/oh-package-lock.json5
+Y_Browser/membership/BuildProfile.ets
+Y_Browser/membership/oh-package-lock.json5

@@ -1,5 +1,5 @@
 # Preserve the exact bytes checked by the shared component lock files.
-AiraBrowser/design/** -text
-AiraBrowser/membership/** -text
-AiraBrowser/entry/src/main/cpp/third_party/** -whitespace linguist-vendored
-AiraBrowser/entry/src/main/resources/rawfile/mermaid.min.js -whitespace linguist-vendored
+Y_Browser/design/** -text
+Y_Browser/membership/** -text
+Y_Browser/entry/src/main/cpp/third_party/** -whitespace linguist-vendored
+Y_Browser/entry/src/main/resources/rawfile/mermaid.min.js -whitespace linguist-vendored
