@@ -1,0 +1,11 @@
+Brave redirect resources for adblock-rust 0.14.0
+
+Source: https://github.com/brave/adblock-rust/blob/c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9/data/brave/brave-resources.json
+Snapshot SHA-256: 3c4f944e8a312f8fac8966532700658161e08245c6aa2eaa55f346cb94c595ce
+
+The resource bundle is loaded by adblock-rust through Engine::use_resources(). Rust selects redirect-rule priority,
+exceptions, aliases, MIME, and payload. Aira only decodes the selected data URL at the ArkWeb response boundary.
+
+The Brave resource repository and snapshot are distributed under MPL-2.0; see adblock-rust-LICENSE.txt. Embedded uBlock
+Origin-derived resource bodies retain their GPL-3.0 source notices; see adblock-redirect-resources-GPL-3.0.txt. The exact
+corresponding source form is available at the source URL above and in Aira's public source repository.

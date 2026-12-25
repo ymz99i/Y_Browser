@@ -1,0 +1,11 @@
+{
+  "name": "y-browser-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HarmonyOS build scripts",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "terser": "5.51.4",
+    "typescript": "6.0.3"
+  }
+}

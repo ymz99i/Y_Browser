@@ -1,0 +1,96 @@
+.DS_Store
+
+# macOS
+*/.DS_Store
+
+# Editor
+.idea/
+.vscode/
+
+# Logs
+*.log
+download_log.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+oh_modules/
+
+# Local scratch / exported data
+.tmp/
+.tmp-*/
+.tmp-navigation-capture/
+.tmp-sync-lab/
+.planning/
+.codex/
+.codex-transfer/
+.zcode/
+aira/
+!AiraBrowser/entry/src/main/resources/rawfile/fonts/aira/
+!AiraBrowser/entry/src/main/resources/rawfile/fonts/aira/*.ttf
+**/.DS_Store
+leaftab/
+*.leaftab
+gemini-code-*.html
+
+# Local reference projects / unpacked artifacts
+.reference-repos/
+references/legacy-browser/
+references/linysbrowser-next/
+server/
+
+# Build output
+dist/
+build/
+*.hap
+*.apk
+*.aab
+*.ipa
+*.zip
+*.tgz
+*.tar.gz
+*.tsbuildinfo
+server/public/admin/
+.cache/
+.hvigor/
+AiraBrowser/*/.test/
+AiraBrowser/entry/.cxx/
+AiraBrowser/build-profile.local.json5
+AiraBrowser/.sign/
+AiraBrowser/agconnect-services.local.json
+AiraBrowser/AppScope/resources/rawfile/agconnect-services.json
+AiraBrowser/build-profiles.local/
+AiraBrowser/cloud-backend.local.json
+AiraBrowser/AiraBookmarkZone*.json
+AiraBrowser/worktree-identity.local.json
+AiraBrowser/signing.local/
+*.csr
+aira.p12
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.p8
+*.cer
+*.p7b
+*.p7c
+material/
+private-backend/
+
+# Local release packages and one-off visual review artifacts
+AiraBrowser/icon-preview-original/
+
+# Local environment files (checked-in examples remain allowed)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Generated files inside fixed JuDesign / membership HAR modules
+AiraBrowser/design/BuildProfile.ets
+AiraBrowser/design/oh-package-lock.json5
+AiraBrowser/membership/BuildProfile.ets
+AiraBrowser/membership/oh-package-lock.json5
